@@ -32,6 +32,7 @@ const Battle = {
       const v = Math.max(1, Math.round(stat(f).atk * rnd(.8, 1.15) * (b.guard ? .4 : 1))); m.hp -= v; b.anim.push({ id: 'maou', v }); log.push(`${f.name}の攻撃！ ネムルに${v}のダメージ。`);
       if (m.hp <= 0) { m.hp = 0; b.over = 'lose'; log.push('ネムルは力つきて、ぐうぐう眠ってしまった…。'); break; }
     }
+    if (!b.over && b.foes.length && Math.random() < .55) { const f = pick(b.foes); log.push(`${f.name}「${lineFor(f, BATTLE_LINES)}」`); }
     b.turn++; return b.log = log;
   },
   finish(b) { delete S.maou.fight; if (b.over === 'win') H.stat('maouWin'); else kidnap(b.pid); },

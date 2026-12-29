@@ -43,15 +43,16 @@ const Prof = Object.assign({ mon: {}, hero: {}, demon: {}, recipe: {}, ach: {}, 
 const saveProf = () => store.set('profile', Prof);
 function gotAch(k) { if (Prof.ach[k]) return; Prof.ach[k] = 1; saveProf(); H.toast(`実績「${ACHS[k].n}」を達成！`); if (S) S.nut += 10; }
 H.ach = gotAch;
-H.seen = (kind, id) => { if (Prof[kind][id]) return; Prof[kind][id] = 1; saveProf(); };
+H.seen = (kind, id) => { if (S && S.dive || Prof[kind][id]) return; Prof[kind][id] = 1; saveProf(); };
 H.stat = (k, v) => {
+  if (S && S.dive || (k === 'care' && !v)) return;
   Prof.cnt[k] = (Prof.cnt[k] || 0) + 1; const c = Prof.cnt[k];
   if (k === 'cap') { if (c >= 5) gotAch('cap1'); if (c >= 25) gotAch('cap2'); } if (k === 'kill' && c >= 100) gotAch('kill'); if (k === 'evo' && c >= 5) gotAch('evo');
-  if (k === 'thrall') gotAch('thrall'); if (k === 'rescue') gotAch('rescue'); if (k === 'maouWin') gotAch('maou'); if (k === 'legend') gotAch('legend');
+  if (k === 'thrall') gotAch('thrall'); if (k === 'care' && c >= 10) gotAch('care'); if (k === 'rescue') gotAch('rescue'); if (k === 'maouWin') gotAch('maou'); if (k === 'legend') gotAch('legend');
   if (k === 'breed') { Prof.recipe[v] = 1; gotAch('breed'); if (Object.keys(Prof.recipe).length >= 5) gotAch('breed2'); if (Object.keys(Prof.recipe).length >= 14) gotAch('breed3'); if (v === 'chitei') gotAch('dragon'); } saveProf();
 };
 const saveSlot = m => 'save' + m;
-H.save = () => { if (S) store.set(saveSlot(S.mode), S); };
+H.save = () => { if (S && !S.dive) S.at = Date.now(), store.set(saveSlot(S.mode), S); };
 const loadSave = m => { const d = store.get(saveSlot(m), null); // 読みこんだら applyState に渡す
   return d && d.v === 1 ? d : null; };
 
@@ -85,10 +86,10 @@ function goalNow() {
 const floors = () => { const f = []; S.tiles.forEach((t, i) => { if (t.t === T.FLOOR && i / TW > 3) f.push({ x: i % TW, y: (i / TW) | 0, t }); }); return f; };
 const EVENTS = [
   { n: '行商人ガラ', spr: 'shonin', t: '大きな荷物の影が、のそのそやって来た。「珍しい卵、買わないかい」', o: [
-    ['養分20で卵を買う', () => { if (S.nut < 20) return '養分が足りず、行商人は残念そうに帰った。'; S.nut -= 20; const u = mkMon(pick(['tokage', 'homushi', 'ishi', 'kinoko']), 3, 2); addStock(u); return `${unitName(u)}(Lv3)が手持ちに加わった！`; }],
+    ['養分20で卵を買う', () => { if (S.nut < 20) return '養分が足りず、行商人は残念そうに帰った。'; S.nut -= 20; const u = mkMon(pick(['tokage', 'homushi', 'ishi', 'kinoko', 'sasori', 'hana', 'ookami']), 3, 2); addStock(u); return `${unitName(u)}(Lv3)が手持ちに加わった！`; }],
     ['養分12を魔力8と交換', () => { if (S.nut < 12) return '養分が足りなかった。'; S.nut -= 12; S.mana += 8; return '魔力を8もらった。'; }], ['お茶だけ出す', () => { S.nut += 5; return '「ごちそうさま」と、養分を5置いていった。'; }]] },
   { n: '家具の配達', spr: 'shonin', t: '「だんな、寝室がさみしいねえ。いい品が入ってるよ」とガラがにやりと笑った。', o: [
-    ['養分25で家宝を1つ買う', () => { const l = Object.keys(RELICS).filter(k => !S.relic[k]); if (S.nut < 25) return '養分が足りなかった。'; if (!l.length) return '「もう全部お持ちじゃないか！」'; const k = pick(l); S.nut -= 25; S.relic[k] = 1; return `家宝「${RELICS[k].n}」を手に入れた！「作る」の「家宝」から、寝床の部屋に置こう。`; }],
+    ['養分25で家宝を1つ買う', () => { const l = Object.keys(RELICS).filter(k => !S.relic[k]); if (S.nut < 25) return '養分が足りなかった。'; if (!l.length) return '「もう全部お持ちじゃないか！」'; const k = pick(l); S.nut -= 25; S.relic[k] = 1; return `家宝「${RELICS[k].n}」を手に入れた！「作る」の「家宝」から、寝床の部屋に飾ろう。`; }],
     ['世間話をする', () => { S.prep += 20; return 'ガラが地上で「あの洞くつは留守だよ」と言いふらしてくれた。準備時間+20秒'; }]] },
   { n: '四つ耳の迷子', spr: 'koumori', t: '天井のすきまから、小さな影が3つ落ちてきた。', o: [
     ['住まわせる', () => { for (let i = 0; i < 3; i++) { const p = pick(floors()); hatch(mkMon('koumori', 2), p.x, p.y); } return 'ヨツミミが3匹、天井に住みついた。'; }],
@@ -105,6 +106,12 @@ const EVENTS = [
   { n: '迷子の魔物', spr: 'tokage', t: 'おなかをすかせた魔物が、寝床の前で丸くなっている。', o: [
     ['養分10をあげる', () => { if (S.nut < 10) return 'あげられるものがなく、とぼとぼ去っていった。'; S.nut -= 10; const u = mkMon('tokage', 2 + Math.floor(raidLv() / 4), 1, 'マイゴ'); addStock(u); return 'すっかりなついた！ マイゴが仲間になった。'; }],
     ['出口を教える', () => { S.mana += 5; return 'お礼に、光る石をくれた。魔力+5'; }]] },
+  { n: '夜道のあかり', spr: 'hitodama', t: '水色の火が、通路のすみでゆらゆらと震えている。', o: [
+    ['手をのべる', () => { const u = mkMon('hitodama', 2 + Math.floor(raidLv() / 4), 1); addStock(u); return 'ひんやりした火が、そっと寄ってきた。ヒトダマリが手持ちに加わった！'; }],
+    ['子守歌をうたう', () => { S.mana += 7; return '火は安心して消え、魔力を7残していった。'; }]] },
+  { n: '歌の練習', spr: 'utahime_f', t: '地上から、歌姫の発声練習が聞こえる。なかなか上手だ。', o: [
+    ['聞きほれる', () => { S.units.forEach(u => gainXp(u, 6)); return 'みんなの気分が上がった。経験がふえた。'; }],
+    ['いっしょに歌う', () => { S.prep += 20; return '「今の低音、だれ！？」と、地上が騒ぎになった。準備時間+20秒'; }]] },
   { n: 'あやしい木箱', spr: 'chest', t: '見おぼえのない木箱がある。中から寝息が聞こえる。', o: [
     ['開けてみる', () => { if (Math.random() < .65) { S.nut += 12; S.mana += 6; return '上等な枕と、養分12、魔力6が入っていた！'; } S.nut = Math.max(0, S.nut - 8); return '中身は空で、養分を8吸われてしまった。'; }],
     ['そっとしておく', () => { S.units.forEach(u => gainXp(u, 5)); return '見張りの訓練になった。みんなの経験がふえた。'; }]] },
