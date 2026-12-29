@@ -7,7 +7,94 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1b1420">
 <title>ねぼすけ魔王の地底ダンジョン</title>
-<link rel="stylesheet" href="css/style.css">
+<style>
+:root{--ink:#f1e9d6;--dim:#c0b29e;--bg:#1b1420;--soil:#2b2028;--soil2:#3a2c33;--line:#5b4648;--moss:#8fbf5a;--mossd:#3f5f36;--gold:#e8b84c;--mana:#cda6e4;--red:#e88a70}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);overscroll-behavior:none}
+/* #app は、いつでも横長。縦持ちのスマホでは ui.js が .rot を付けて90度まわす */
+#app{--fs:15px;--rail:116px;--pan:312px;--pad:10px;position:fixed;left:0;top:0;width:100%;height:100%;overflow:hidden;color:var(--ink);font:var(--fs)/1.5 "DotGothic16","BIZ UDGothic","MS Gothic","Hiragino Kaku Gothic ProN",monospace;user-select:none;-webkit-user-select:none;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+#app.sm{--fs:12.5px;--rail:98px;--pan:232px;--pad:6px}
+#app.rot{transform-origin:0 0;transform:translateX(100vw) rotate(90deg);padding:0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top)}
+.px{image-rendering:pixelated;vertical-align:middle;flex:none}
+button{font:inherit;color:var(--ink);background:var(--soil2);border:2px solid var(--line);border-radius:4px;padding:6px 10px;cursor:pointer;text-align:center;touch-action:manipulation;line-height:1.3}
+#app.sm button{padding:4px 6px}
+@media(hover:hover){button:hover:not(:disabled){border-color:var(--gold)}}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+button:disabled{opacity:.5;cursor:default}
+button.on{background:var(--mossd);border-color:var(--moss)}
+button.main{background:var(--mossd);border-color:var(--moss)}
+button.hint{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+input[type=text]{font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:2px solid var(--line);padding:6px;width:100%;user-select:text;-webkit-user-select:text}
+h1,h2,h3{font-weight:400;line-height:1.3;margin:0}h2{font-size:1.28em;color:var(--gold)}h3{font-size:1em;color:var(--moss)}
+p{margin:4px 0}small,.note{color:var(--dim);font-size:.9em}
+.row{display:flex;gap:6px}.row>button{flex:1}
+
+#title{height:100%;display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:center;padding:14px 20px;max-width:1240px;margin:auto}
+#titleCv{width:100%;max-height:64vmin;object-fit:contain;image-rendering:pixelated;display:block}
+#title h1{font-size:2.1em;text-align:center;margin-top:12px}#app.sm #title h1{font-size:1.75em;margin-top:6px}
+#titleMenu{display:grid;gap:8px}#app.sm #titleMenu{gap:5px}
+.card{border:2px solid var(--line);border-radius:4px;padding:7px 9px;background:var(--soil2);min-width:0}
+.mode{display:grid;gap:5px}
+
+#game{height:100%;display:flex;flex-direction:column}
+#top{display:flex;align-items:center;gap:14px;height:46px;padding:0 var(--pad);background:var(--soil);border-bottom:2px solid var(--line);white-space:nowrap;flex:none}
+#app.sm #top{height:36px;gap:9px}
+#res{display:flex;gap:12px}#app.sm #res{gap:8px}#res b{font-weight:400;font-size:1.2em}
+#wave{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:8px}
+#wave .nm{flex:none}
+.bar{height:8px;background:var(--bg);border:1px solid var(--line);flex:0 1 160px;min-width:20px}#app.sm .bar{flex:0 1 70px;min-width:0}.bar i{display:block;height:100%;background:var(--moss)}
+#speed{display:flex;gap:4px}#top button{padding:4px 9px;height:34px}#app.sm #top button{height:30px;padding:2px 8px}
+main{flex:1;display:flex;min-height:0}
+#tools{width:var(--rail);flex:none;display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(0,104px);gap:4px;padding:4px;background:var(--soil);border-right:2px solid var(--line)}
+#tools button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0!important;font-size:.92em;min-height:0;position:relative}
+#tools i{position:absolute;right:3px;top:3px;font-style:normal;font-size:.82em;line-height:1.4;padding:0 4px;background:var(--gold);color:#2b2028;border-radius:3px}
+#stage{flex:1;position:relative;min-width:0;overflow:hidden}
+#cv{display:block;touch-action:none;position:absolute;left:0;top:0}
+#toast{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--soil);border:2px solid var(--gold);padding:5px 14px;font-size:1.12em;opacity:0;transition:opacity .5s;pointer-events:none;white-space:nowrap}
+#toast.show{opacity:1}
+#goal{position:absolute;left:8px;top:8px;max-width:58%;background:rgba(43,32,40,.9);border:2px solid var(--line);border-radius:4px;padding:2px 8px;font-size:.95em;pointer-events:none}#goal:empty{display:none}#goal b{font-weight:400;color:var(--gold)}
+#toast{z-index:2;margin-top:34px}
+#cambtn{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:5px}#cambtn button{width:40px;height:36px;padding:0!important;opacity:.92}
+#guide{position:absolute;left:8px;right:58px;bottom:8px;display:flex;align-items:center;gap:6px;pointer-events:none;transition:opacity .5s}
+#guideTx{margin:0;background:rgba(43,32,40,.93);border:2px solid var(--line);border-radius:4px;padding:4px 9px;line-height:1.4;font-size:.98em}
+#guide.off{opacity:0}
+
+#panel{width:var(--pan);flex:none;padding:var(--pad);background:var(--soil);border-left:2px solid var(--line);overflow:hidden auto;display:flex;flex-direction:column;gap:6px}
+#app.sm #panel{gap:4px;line-height:1.38}
+#panel p{margin:0}
+.strip,.tabs{display:flex;gap:3px;flex:none}.strip button,.tabs button{flex:1 1 0;min-width:0;padding:4px 0!important;white-space:nowrap;font-size:.95em}.strip .back{flex:1.5 1 0;color:var(--gold)}
+#app.sm .strip button,#app.sm .tabs button{min-height:28px;padding:2px 0!important}
+.head{display:flex;align-items:center;justify-content:space-between;gap:6px;min-height:28px}
+.head .row button{padding:3px 8px!important}
+.tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+.tiles button{padding:2px 0!important;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;font-size:.9em;min-height:54px;position:relative}
+#app.sm .tiles button{min-height:41px}
+.tiles .cost{color:var(--gold)}.tiles .q{position:absolute;right:2px;top:1px;color:var(--gold)}
+.sk{grid-template-columns:repeat(6,1fr)}.sk span{text-align:center;color:var(--moss);font-size:.92em}#app.sm .sk button{min-height:34px}
+.det{display:flex;flex-direction:column;gap:4px}
+.who{display:flex;gap:8px;align-items:center}
+.acts{display:grid;grid-template-columns:1fr 1fr;gap:4px}.acts .w{grid-column:1/-1}
+.acts button{min-height:38px}#app.sm .acts button{min-height:32px}
+.pg{display:flex;align-items:center;justify-content:center;gap:10px}.pg button{min-width:54px}
+.team{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+
+#modal{position:absolute;inset:0;background:rgba(14,10,18,.78);display:flex;align-items:center;justify-content:center;padding:8px;z-index:5}
+#box{background:var(--soil);border:3px solid var(--line);border-radius:4px;padding:14px 18px;width:min(620px,100%);max-height:100%;overflow:auto}
+#box.wide{width:min(900px,100%)}#app.sm #box{padding:8px 12px}
+.foot{margin-top:10px;display:flex;gap:6px}.foot>button{flex:1;min-height:38px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+.cell{display:flex;gap:7px;align-items:center;border:2px solid var(--line);border-radius:4px;padding:5px 6px;background:var(--soil2);line-height:1.32;min-width:0}
+.cell small{display:block;font-size:.86em}.unk{filter:brightness(0);opacity:.6}
+.event{display:flex;gap:14px;align-items:center}
+.gift{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.gift button{display:flex;flex-direction:column;align-items:center;gap:3px}
+.sum{display:flex;gap:16px;flex-wrap:wrap}
+.bt{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;align-items:start}
+#btCv{width:100%;image-rendering:pixelated;border:2px solid var(--line);display:block}
+#btLog{height:9.4em;overflow:hidden;margin-top:6px;padding:4px 8px;background:var(--bg);border:2px solid var(--line);line-height:1.45}
+.cmds{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}.cmds small{display:block}
+@media(prefers-reduced-motion:reduce){#toast,#guide{transition:none}}
+</style>
 </head>
 <body>
 <div id="app">
@@ -25,13 +112,1588 @@
   </div>
   <div id="modal" hidden><div id="box" role="dialog" aria-modal="true"></div></div>
 </div>
-<script src="js/data.js"></script>
-<script src="js/sprites.js"></script>
-<script src="js/sim.js"></script>
-<script src="js/battle.js"></script>
-<script src="js/meta.js"></script>
-<script src="js/render.js"></script>
-<script src="js/panels.js"></script>
-<script src="js/ui.js"></script>
+<script>
+'use strict';
+/* ゲームのデータ。数値を変えると難しさを調整できる */
+let TW = 32, TH = 20; const TS = 32; // 広さは setMapSize で変わる
+const T = { DIRT: 0, FLOOR: 1, ROCK: 2, WATER: 3, LAVA: 4 };
+const ENT = { x: 16, y: 0 };
+const ZONES = ['ふつうの土', '湿った土', '熱い土', '胞子の土', '石まじりの土'];
+
+/* food: soil=土の養分 / bug=苔や茸 / meat=小さな魔物 / none=食べない */
+const SPECIES = {
+  koke:    { n: 'コケダマ', el: '草', hp: 18, atk: 4, def: 0, spd: .8, rng: 1.2, food: 'soil', evo: 'koke2', evoLv: 6, cost: 4, d: '土の養分を吸って、よく増える。みんなのごはんでもある。' },
+  mizumo:  { n: 'ミズモ', el: '水', hp: 22, atk: 5, def: 1, spd: .9, rng: 1.2, food: 'soil', evo: 'mizumo2', evoLv: 6, cost: 8, ab: 'slow', d: 'しずくのような藻。攻撃した相手の足を遅くする。' },
+  homushi: { n: 'ホムシ', el: '火', hp: 20, atk: 8, def: 0, spd: 1.6, rng: 1.2, food: 'bug', evo: 'homushi2', evoLv: 7, cost: 10, d: 'おなかに火をともす虫。苔や茸を食べて増える。' },
+  kinoko:  { n: 'キノッポ', el: '菌', hp: 26, atk: 4, def: 0, spd: .5, rng: 1.6, food: 'soil', evo: 'kinoko2', evoLv: 7, cost: 9, ab: 'poison', d: 'のっぽの茸。胞子で相手をじわじわ弱らせる。' },
+  ishi:    { n: 'イシコロン', el: '岩', hp: 40, atk: 5, def: 3, spd: .5, rng: 1.2, food: 'soil', evo: 'ishi2', evoLv: 7, cost: 12, d: '石まじりの土から生まれる。とても打たれ強い。' },
+  tokage:  { n: 'ハラペコカゲ', el: '牙', hp: 36, atk: 10, def: 1, spd: 1.4, rng: 1.2, food: 'meat', evo: 'tokage2', evoLv: 8, cost: 18, d: '栄養のつまった土から生まれる。小さな魔物を食べる。' },
+  koke2:   { n: 'モリダイショウ', el: '草', hp: 62, atk: 11, def: 2, spd: .8, rng: 1.2, food: 'soil', ab: 'regen', d: 'コケダマの進化。傷が少しずつふさがる。' },
+  mizumo2: { n: 'ウズノモリ', el: '水', hp: 60, atk: 12, def: 2, spd: 1, rng: 2.6, food: 'soil', ab: 'slow', d: 'ミズモの進化。離れた相手にも水を飛ばす。' },
+  homushi2:{ n: 'カガリカブト', el: '火', hp: 56, atk: 19, def: 2, spd: 1.8, rng: 1.2, food: 'bug', d: 'ホムシの進化。すばやく、一撃が重い。' },
+  kinoko2: { n: 'カサオヤブン', el: '菌', hp: 78, atk: 9, def: 2, spd: .6, rng: 2.2, food: 'soil', ab: 'poisonArea', d: 'キノッポの進化。まわりに毒の胞子をまく。' },
+  ishi2:   { n: 'ガンテツ', el: '岩', hp: 120, atk: 12, def: 7, spd: .6, rng: 1.2, food: 'none', d: 'イシコロンの進化。通路をふさぐ頼れる壁役。' },
+  tokage2: { n: 'オオハラペコ', el: '牙', hp: 96, atk: 24, def: 3, spd: 1.5, rng: 1.2, food: 'meat', d: 'ハラペコカゲの進化。食欲も力もけた違い。' },
+  hasu:    { n: 'ハスガエル', el: '水', hp: 50, atk: 6, def: 1, spd: 1, rng: 1.4, food: 'none', ab: 'heal', d: '頭の花で、近くの仲間の傷をいやす。' },
+  yuge:    { n: 'ユゲボウ', el: '水', hp: 46, atk: 12, def: 0, spd: 1.2, rng: 2.4, food: 'none', ab: 'area', d: '熱い湯気で、まとめて攻撃する。' },
+  nemuri:  { n: 'ネムリガサ', el: '菌', hp: 50, atk: 6, def: 1, spd: .6, rng: 2.4, food: 'soil', ab: 'sleep', d: '眠りの粉で相手の動きを止める。' },
+  amigumo: { n: 'アミグモ', el: '牙', hp: 54, atk: 9, def: 1, spd: 1.3, rng: 1.8, food: 'none', ab: 'capture', evo: 'amigumo2', evoLv: 9, d: '弱った勇者を網で捕まえ、牢屋へ運ぶ専門家。' },
+  amigumo2:{ n: 'オリノアルジ', el: '牙', hp: 120, atk: 18, def: 3, spd: 1.4, rng: 2.2, food: 'none', ab: 'capture', d: 'アミグモの進化。元気な相手も捕まえやすい。' },
+  magma:   { n: 'マグマイト', el: '火', hp: 92, atk: 17, def: 4, spd: .7, rng: 1.3, food: 'none', ab: 'thorns', d: '熱い体の岩。なぐった相手がやけどする。' },
+  tsurara: { n: 'ツララガメ', el: '水', hp: 110, atk: 10, def: 6, spd: .6, rng: 1.3, food: 'none', ab: 'slow', d: '氷の甲羅の亀。とても硬く、相手をこごえさせる。' },
+  hinoko:  { n: 'ヒノコドレイク', el: '火', hp: 88, atk: 22, def: 2, spd: 1.4, rng: 2.4, food: 'meat', ab: 'area', d: '火の粉をはく小さな竜。' },
+  yoroi:   { n: 'ヨロイドレイク', el: '岩', hp: 150, atk: 18, def: 8, spd: 1, rng: 1.3, food: 'none', d: '岩のよろいをまとった竜。' },
+  mogura:  { n: 'ツチモグ', el: '土', hp: 32, atk: 7, def: 2, spd: 1.1, rng: 1.2, food: 'bug', evo: 'mogura2', evoLv: 7, cost: 11, ab: 'till', d: '土をほぐして、まわりの養分をふやす働き者。' },
+  koumori: { n: 'ヨツミミ', el: '風', hp: 22, atk: 7, def: 0, spd: 2.1, rng: 2.2, food: 'bug', evo: 'koumori2', evoLv: 7, cost: 12, d: '耳が4つある空の狩人。すばやく飛び回る。' },
+  mogura2: { n: 'モグガシラ', el: '土', hp: 88, atk: 17, def: 4, spd: 1.1, rng: 1.2, food: 'bug', ab: 'till', d: 'ツチモグの進化。かぶと姿の親方。' },
+  koumori2:{ n: 'ヤミヨツミミ', el: '風', hp: 58, atk: 18, def: 1, spd: 2.4, rng: 2.8, food: 'bug', ab: 'slow', d: 'ヨツミミの進化。耳鳴りで勇者の足を重くする。' },
+  tagaya:  { n: 'ハタケモグ', el: '土', hp: 64, atk: 9, def: 2, spd: 1, rng: 1.2, food: 'soil', ab: 'till', ab2: 'heal', d: '背中の畑の薬草で、仲間をいやす。' },
+  drill:   { n: 'キリキリモグ', el: '岩', hp: 84, atk: 27, def: 4, spd: 1.2, rng: 1.2, food: 'none', d: '頭のきりで、よろいごとつらぬく。' },
+  tomoshi: { n: 'トモシヨツミミ', el: '火', hp: 52, atk: 16, def: 1, spd: 2.1, rng: 2.6, food: 'none', ab: 'area', d: '火の粉をまきながら飛ぶ、夜道の明かり。' },
+  houshi:  { n: 'ホウシヨツミミ', el: '菌', hp: 56, atk: 11, def: 1, spd: 1.9, rng: 2.4, food: 'none', ab: 'poisonArea', d: '茸のかさをかぶり、空から胞子をまく。' },
+  kiri:    { n: 'キリフクロウ', el: '水', hp: 60, atk: 14, def: 2, spd: 1.6, rng: 3, food: 'none', ab: 'slow', d: '羽ばたくと霧が出る。遠くから足を止める。' },
+  numa:    { n: 'ヌマガブリ', el: '水', hp: 130, atk: 25, def: 4, spd: 1.1, rng: 1.3, food: 'meat', ab: 'slow', d: '沼にひそむ大口。かみついたら離さない。' },
+  yume:    { n: 'ユメミウサギ', el: '夢', hp: 76, atk: 11, def: 2, spd: 1.5, rng: 2.6, food: 'none', ab: 'sleep', ab2: 'heal', d: '仲間をいやし、敵には甘い夢を見せる。' },
+  onsen:   { n: 'オンセンガメ', el: '水', hp: 170, atk: 15, def: 8, spd: .6, rng: 1.3, food: 'none', ab: 'heal', ab2: 'thorns', d: '甲羅が温泉。近くの仲間は湯治ができる。' },
+  oonemu:  { n: 'オオネムリヌシ', el: '夢', hp: 290, atk: 38, def: 9, spd: 1.1, rng: 3, food: 'none', ab: 'sleep', ab2: 'area', d: '千年ねむる夢の竜。寝息だけで軍勢が止まる。' },
+  chitei:  { n: 'チテイリュウ', el: '牙', hp: 230, atk: 36, def: 8, spd: 1.2, rng: 2.6, food: 'none', ab: 'area', d: '地底の奥に眠るとされる、いにしえの竜。' },
+};
+const BASE_BIRTH = ['koke', 'mizumo', 'homushi', 'kinoko', 'ishi', 'mogura', 'koumori', 'tokage'];
+const TIER1 = ['koke', 'mizumo', 'kinoko'];
+/* 融合表。進化後の姿でも、同じ系統として扱う */
+const RECIPES = [
+  ['koke', 'mizumo', 'hasu', '緑のたまと、水のしずく'],
+  ['mizumo', 'homushi', 'yuge', '水と火が出会うと…'],
+  ['koke', 'kinoko', 'nemuri', '森の緑と、のっぽの茸'],
+  ['homushi', 'kinoko', 'amigumo', '火の虫が、菌の糸をまとう'],
+  ['ishi', 'homushi', 'magma', '石を火で熱すると…'],
+  ['ishi', 'mizumo', 'tsurara', '石と水が冷えて固まる'],
+  ['tokage', 'homushi', 'hinoko', 'はらぺこの牙に、火をともす'],
+  ['tokage', 'ishi', 'yoroi', 'はらぺこの牙に、石のよろい'],
+  ['mogura', 'koke', 'tagaya', '土をほる者が、緑を背おう'],
+  ['mogura', 'ishi', 'drill', '土をほる者が、石をみがく'],
+  ['koumori', 'homushi', 'tomoshi', '四つの耳に、火の明かり'],
+  ['koumori', 'kinoko', 'houshi', '四つの耳に、茸のかさ'],
+  ['koumori', 'mizumo', 'kiri', '羽ばたきが、しずくを霧にする'],
+  ['tokage', 'mizumo', 'numa', 'はらぺこの牙が、水にひそむ'],
+  ['hasu', 'nemuri', 'yume', 'いやしの花と、眠りのかさ'],
+  ['magma', 'tsurara', 'onsen', '熱い岩と、冷たい甲羅'],
+  ['hinoko', 'yoroi', 'chitei', '火の竜と、岩の竜'],
+  ['chitei', 'yume', 'oonemu', 'いにしえの竜が、夢を見る'],
+];
+const LINE = {}; for (const k in SPECIES) if (SPECIES[k].evo) LINE[SPECIES[k].evo] = k;
+
+const DEMONS = {
+  tsume:    { n: 'ヤミツメ', cost: 12, hp: 90, atk: 20, def: 2, spd: 2, rng: 1.3, life: 18, d: '素早い爪で切りさく。いちばん呼びやすい悪魔。' },
+  nageki:   { n: 'ナゲキビト', cost: 18, hp: 80, atk: 9, def: 1, spd: 1.1, rng: 3, life: 20, ab: 'sleep', d: '悲しい歌で、勇者の足を止める。' },
+  kurogane: { n: 'クロガネ門番', cost: 24, hp: 260, atk: 15, def: 9, spd: .7, rng: 1.3, life: 25, d: '通路に立ちふさがる鉄の番人。' },
+  kagami:   { n: 'カガミオニ', cost: 26, hp: 200, atk: 12, def: 6, spd: 1, rng: 1.3, life: 24, ab: 'thorns', d: '体の鏡で、受けた攻撃をはね返す。' },
+  hoshi:    { n: 'ホシクイ', cost: 55, hp: 340, atk: 30, def: 5, spd: 1.2, rng: 3.2, life: 22, ab: 'area', ab2: 'sleep', d: '星をのみこんだ大悪魔。流れ星をふらせる。' },
+  yoru:     { n: 'ヨルノヌシ', cost: 45, hp: 280, atk: 40, def: 6, spd: 1.4, rng: 2.6, life: 20, ab: 'area', d: '夜そのものをまとう大悪魔。切り札。' },
+};
+
+const HEROES = {
+  senshi:   { n: '戦士', spr: 'h_senshi', hp: 52, atk: 8, def: 3, spd: 1.05, rng: 1.2, front: 1, d: '先頭に立って仲間を守る。' },
+  souryo:   { n: '僧侶', spr: 'h_souryo', hp: 32, atk: 4, def: 1, spd: 1, rng: 1.3, heal: 9, dispel: .45, d: '傷ついた仲間を回復する。洗脳を解くこともある。' },
+  kuro:     { n: '黒魔法使い', spr: 'h_kuro', hp: 26, atk: 9, def: 0, spd: .95, rng: 3.2, area: 1.4, cdm: 2, d: '遠くから、まとめて攻撃する。' },
+  shiro:    { n: '白魔法使い', spr: 'h_shiro', hp: 28, atk: 4, def: 0, spd: .95, rng: 2.4, heal: 6, healArea: 1, dispel: .7, d: '全員を少し回復する。洗脳を解く専門家。' },
+  touzoku:  { n: '盗賊', spr: 'h_touzoku', hp: 32, atk: 7, def: 1, spd: 1.35, rng: 1.2, scout: 1, d: '罠や隠し扉を見つけて、壊してしまう。' },
+  karyudo:  { n: '狩人', spr: 'h_karyudo', hp: 30, atk: 8, def: 0, spd: 1.1, rng: 3.8, d: '離れた場所から弓でねらう。' },
+  kouhei:   { n: '工兵', spr: 'h_kouhei', hp: 44, atk: 7, def: 2, spd: .95, rng: 1.2, breaker: 1, front: 1, d: '施設を見つけると、こわしに行く。' },
+  kishi:    { n: '騎士', spr: 'h_kishi', hp: 66, atk: 8, def: 6, spd: .85, rng: 1.4, front: 1, d: '重いよろいで攻撃を受け止める。毒と罠には弱い。' },
+  odori:    { n: '踊り子', spr: 'h_odori', hp: 30, atk: 5, def: 1, spd: 1.2, rng: 1.6, cheer: 1, d: '踊りで仲間の攻撃を強くする。先に倒したい相手。' },
+  shinobi:  { n: '忍び', spr: 'h_shinobi', hp: 34, atk: 10, def: 1, spd: 1.55, rng: 1.2, sneak: 1, d: '身軽で、罠をよくかわす。捕獲おりは効く。' },
+  renkin:   { n: '錬金術師', spr: 'h_renkin', hp: 32, atk: 8, def: 1, spd: .95, rng: 2.8, area: 1.2, cdm: 2.2, toxic: 1, d: '毒の薬びんを投げる。' },
+  taichou:  { n: '遠征隊長', spr: 'h_taichou', hp: 150, atk: 14, def: 4, spd: 1, rng: 1.4, front: 1, cheer: 1, d: '大きな遠征隊をひきいる強敵。' },
+  densetsu: { n: '伝説の勇者', spr: 'h_densetsu', hp: 300, atk: 18, def: 5, spd: 1.1, rng: 1.6, area: 1.2, front: 1, legend: 1, d: '語りつがれる勇者。罠では捕まえられない。' },
+};
+const HERO_NAMES = ['アルノ', 'ベッカ', 'チェロ', 'ドミカ', 'エルゼ', 'フーゴ', 'グリタ', 'ハンネ', 'イーモ', 'ヨルク', 'カリナ', 'ロッテ', 'ミロ', 'ノーラ', 'オルガ', 'ペトラ', 'クイン', 'ルッツ', 'ザシャ', 'ティム', 'ウルル', 'ヴィム', 'ワンダ', 'ユッタ', 'ツェダ'];
+const PERS = {
+  brave:  { n: 'ゆうかん', d: '寄り道せず、最後まで戦う', in: ['まっすぐ行くぞ！', '魔王はどこだ！', '正面突破だ！'], hurt: ['まだまだ！', 'これしき！'] },
+  coward: { n: 'おくびょう', d: '弱ると逃げ出す', in: ['か、帰らない？', '暗いよ…', '今なにか動いた…？'], hurt: ['もうムリ！', 'お家に帰る！'] },
+  greedy: { n: 'よくばり', d: '宝箱に目がない', in: ['お宝の匂い！', '宝箱はどこ？', '分け前は半分な'], hurt: ['お宝がまだ…', '治療費が…'] },
+  lost:   { n: '方向音痴', d: '道に迷い、寄り道が多い', in: ['たぶん、こっち！', 'さっきも通った？', '地図は逆さかな'], hurt: ['出口どこー？', '迷った上に痛い！'] },
+  careful:{ n: 'しんちょう', d: '罠に気づきやすい', in: ['足元に注意', 'ゆっくり行こう', '静かすぎるな…'], hurt: ['計算外だ…', '回復を頼む'] },
+  gourmet:{ n: 'くいしんぼう', d: 'いつもおなかの話をする', in: ['おべんとう食べた？', 'あの茸、焼けるかな', '帰ったらシチューだ'], hurt: ['おなかすいた…', '力が出ない…'] },
+};
+
+/* 家宝：そのゲームの間だけ効く */
+const RELICS = {
+  pillow: { n: 'ふかふか枕', d: '魔王のHP +25' }, needle: { n: 'さびない針', d: '罠のダメージ +25%' }, bell: { n: '眠りの鈴', d: '捕虜から吸う魔力 +35%' },
+  seed: { n: '古いたね', d: '土から魔物が生まれやすい' }, seal: { n: '悪魔の印', d: '悪魔を呼ぶ魔力 -25%' }, drum: { n: '骨のたいこ', d: '魔物の攻撃 +12%' },
+  quilt: { n: 'つぎはぎ布団', d: '手持ちの魔物が2倍早く育つ' }, pot: { n: '土のなべ', d: '土の養分が早く戻る' }, glass: { n: '夜の砂時計', d: '悪魔のいる時間 +30%' },
+};
+
+const FAC = {
+  spike:  { n: 'トゲ床', g: '罠', cost: 8, hp: 8, ch: 1, d: '踏むとダメージ。' },
+  sticky: { n: 'ねばねば床', g: '罠', cost: 6, hp: 10, ch: 1, d: '踏むと足が遅くなる。' },
+  cage:   { n: '捕獲おり', g: '罠', cost: 14, hp: 3, ch: 1, d: '勇者を捕まえて牢屋へ送る。弱っているほど成功する。空いた牢屋が必要。' },
+  pit:    { n: '落とし穴', g: '罠', cost: 12, hp: 6, ch: 2, d: 'ダメージと、しばらくの足止め。' },
+  poison: { n: '毒沼', g: '罠', cost: 10, hp: 8, ch: 3, d: '踏むとしばらく毒が続く。' },
+  wall:   { n: '強化した壁', g: '施設', cost: 3, hp: 1, ch: 1, d: '土の壁を固め、勇者に掘られにくくする。なぞって続けて作れる。2回まで重ねられる。' },
+  prison: { n: '牢屋', g: '施設', cost: 14, hp: 70, ch: 1, d: '2人まで入る。魔力を吸い取る。こわされると逃げられる。' },
+  altar:  { n: '融合の祭壇', g: '施設', cost: 10, hp: 50, ch: 1, d: '1つあれば、魔物を融合できる。' },
+  nest:   { n: '巣', g: '施設', cost: 12, hp: 40, ch: 1, d: '近くの魔物が増えやすくなる。' },
+  spring: { n: '回復の泉', g: '施設', cost: 16, hp: 50, ch: 2, d: '近くの魔物の傷をいやす。' },
+  feeder: { n: 'エサ場', g: '施設', cost: 14, hp: 40, ch: 3, d: '近くの魔物の空腹を満たし、少しずつ育てる。' },
+  chest:  { n: 'ニセ宝箱', g: '仕掛け', cost: 10, hp: 5, ch: 2, d: '勇者をおびき寄せて、がぶり。よくばりには特に効く。' },
+  sign:   { n: 'うそ看板', g: '仕掛け', cost: 8, hp: 5, ch: 2, d: '通ったパーティを寄り道させる。' },
+  door:   { n: '隠し扉', g: '仕掛け', cost: 8, hp: 30, ch: 3, d: '勇者には壁に見える。魔物は通れる。' },
+  warp:   { n: 'ワープ床', g: '仕掛け', cost: 18, hp: 4, ch: 4, d: '踏んだ勇者を入口の近くへ飛ばす。' },
+};
+/* 飾り：見た目を楽しむだけのもの。寝床の部屋(まわり3マス)に置ける */
+const DECOS = { d_rug: ['じゅうたん', 3, 'ふかふかで、つい寝ころびたくなる。'], d_candle: ['ろうそく立て', 3, 'やさしい明かり。'], d_plant: ['観葉ゴケ', 3, '毎日すこしずつ伸びている気がする。'], d_shelf: ['本棚', 5, 'ほとんどが眠り方の本。'], d_doll: ['ぬいぐるみ', 4, '名前はまだない。'], d_vase: ['花びん', 4, '地上から飛んできた花。'], d_paint: ['風景画', 4, 'ネムルがかいた「地上のよく晴れた日」。'], d_clock: ['大きな時計', 5, 'いつも昼寝の時間をさしている。'] };
+for (const k in DECOS) FAC[k] = { n: DECOS[k][0], g: '飾り', cost: DECOS[k][1], hp: 1, ch: 1, deco: 1, d: DECOS[k][2] };
+for (const k in RELICS) FAC['r_' + k] = { n: RELICS[k].n, g: '家宝', cost: 0, hp: 1, ch: 1, deco: 1, relic: k, d: RELICS[k].d + '。寝床の部屋に置いている間だけ効く。' };
+const TRAPS = ['spike', 'sticky', 'cage', 'pit', 'poison', 'chest', 'warp'];
+
+const SKILLS = {
+  dig1: { b: '掘る', n: '大きなつるはし', c: 8, d: '掘る力の上限 +20' },
+  dig2: { b: '掘る', n: '働き者の腕', c: 16, r: 'dig1', d: '掘る力の回復が1.6倍' },
+  dig3: { b: '掘る', n: '岩くだき', c: 26, r: 'dig2', d: '岩も掘れるようになる' },
+  dig4: { b: '掘る', n: '実りの土', c: 38, r: 'dig3', d: '土の養分が早く戻る' },
+  mon1: { b: '魔物', n: 'たくましい体', c: 10, d: '魔物のHP +20%' },
+  mon2: { b: '魔物', n: 'するどい牙', c: 18, r: 'mon1', d: '魔物の攻撃 +20%' },
+  mon3: { b: '魔物', n: '大家族', c: 26, r: 'mon2', d: '魔物が増えやすくなる。ストーリーでは上限も+30' },
+  mon4: { b: '魔物', n: '早熟', c: 38, r: 'mon3', d: 'もらえる経験 1.5倍' },
+  trap1: { b: '罠', n: '職人の手', c: 8, d: '罠のダメージ +40%' },
+  trap2: { b: '罠', n: 'がんじょう作り', c: 16, r: 'trap1', d: '罠と施設の丈夫さ +50%' },
+  trap3: { b: '罠', n: 'かくし上手', c: 26, r: 'trap2', d: '盗賊に見つかりにくい' },
+  trap4: { b: '罠', n: 'おかたづけ', c: 34, r: 'trap3', d: '作り直しの費用が半分' },
+  dem1: { b: '悪魔', n: '夜のささやき', c: 10, d: 'ナゲキビトを呼べる' },
+  dem2: { b: '悪魔', n: '鉄の約束', c: 20, r: 'dem1', d: 'クロガネ門番とカガミオニを呼べる' },
+  dem3: { b: '悪魔', n: '長い契約', c: 28, r: 'dem2', d: '悪魔のいる時間 +50%' },
+  dem4: { b: '悪魔', n: '真夜中の扉', c: 45, r: 'dem3', d: 'ヨルノヌシとホシクイを呼べる' },
+  cap1: { b: '支配', n: '上手な網', c: 8, d: '捕獲の成功率アップ' },
+  cap2: { b: '支配', n: '洗脳', c: 20, r: 'cap1', d: '捕虜を洗脳して配置できる(2人まで)' },
+  cap3: { b: '支配', n: '深い暗示', c: 30, r: 'cap2', d: '洗脳が解けにくく、4人まで' },
+  cap4: { b: '支配', n: '魔力しぼり', c: 36, r: 'cap3', d: '捕虜から吸う魔力 1.6倍' },
+  maou1: { b: '魔王', n: '早起き', c: 8, d: '魔王のHP +30' },
+  maou2: { b: '魔王', n: 'くらやみ玉', c: 16, r: 'maou1', d: '全体攻撃の魔法を覚える' },
+  maou3: { b: '魔王', n: 'いのち吸い', c: 26, r: 'maou2', d: '回復する攻撃魔法を覚える' },
+  maou4: { b: '魔王', n: '本気の寝起き', c: 40, r: 'maou3', d: '攻撃 +8、魔法の力 +8' },
+};
+
+const CHAPTERS = [
+  { n: '第1章　はじまりの土', waves: 3, lv: 1, z: [0], story: '地底で昼寝をしていた魔王ネムルの寝床に、勇者たちが押しかけてきた。静かな昼寝を取り戻すため、ダンジョンづくりが始まる。' },
+  { n: '第2章　水音の洞', waves: 3, lv: 3, z: [0, 1, 4], water: 4, story: '引っ越し先は、水のしたたる洞くつ。水脈のそばを掘ると、水が通路へ流れこむ。' },
+  { n: '第3章　胞子の森', waves: 4, lv: 5, z: [0, 1, 3, 4], water: 2, story: '茸のただよう森の下。眠りも毒も、ここでは味方になる。' },
+  { n: '第4章　灼ける底', w: 40, h: 24, waves: 4, lv: 8, z: [0, 2, 3, 4], lava: 4, story: '溶岩の明かりがまぶしくて眠れない。けれど、火の魔物には楽園だ。' },
+  { n: '終章　伝説の夜', w: 48, h: 28, waves: 5, lv: 11, z: [0, 1, 2, 3, 4], water: 2, lava: 2, legend: 1, story: '地上に伝説の勇者が現れた。今夜を守りきれば、好きなだけ眠れる。' },
+];
+
+/* 難しさ：勇者のレベルにかける倍率 */
+const DIFFS = { easy: { n: 'やさしい', m: .75, d: '勇者が弱め' }, normal: { n: 'ふつう', m: 1, d: 'はじめてでも大丈夫' }, hard: { n: 'むずかしい', m: 1.25, d: '勇者が強め' } };
+
+const ACHS = {
+  first: { n: '寝床の番人', d: 'はじめて襲撃を退けた', look: 'moss' },
+  trap: { n: '罠の職人', d: '魔物が一度もなぐらずに撃退した' },
+  koke: { n: '苔むす王', d: 'コケダマの仲間だけで撃退した' },
+  cap1: { n: '捕獲名人', d: '勇者を合計5人捕まえた', look: 'sea' },
+  cap2: { n: '牢番長', d: '勇者を合計25人捕まえた' },
+  breed: { n: '融合入門', d: 'はじめて新種を作った' },
+  breed2: { n: '融合博士', d: '新種を5種類作った', look: 'snow' }, breed3: { n: '命の匠', d: '新種を14種類作った' }, room: { n: 'すてきな寝室', d: '寝床の部屋に飾りを8つ置いた' }, wide: { n: '地底の大家族', d: 'ダンジョンの魔物が100匹をこえた' },
+  dragon: { n: '竜の親', d: 'チテイリュウを生み出した' },
+  evo: { n: '育て上手', d: '魔物を5回進化させた' },
+  thrall: { n: 'あやつり糸', d: 'はじめて勇者を洗脳した' },
+  rescue: { n: 'ただいま', d: '連れ去りから奪還した' },
+  maou: { n: 'やればできる子', d: '魔王がコマンド戦闘で勝った', look: 'ember' },
+  kill: { n: '百人の夢', d: '勇者を合計100人倒した' },
+  many: { n: 'にぎやかな地底', d: 'ダンジョンの魔物が30匹をこえた' },
+  legend: { n: '伝説をねむらせた者', d: '伝説の勇者を倒した', look: 'gold' },
+  clear: { n: '安眠の王', d: '終章をクリアした' },
+};
+</script>
+<script>
+'use strict';
+/* ドット絵データ。
+   左半分(7文字)だけを書き、右半分は自動で反転、輪郭線も自動で付く。
+   . 透明 / k 黒 / w 白 / s 肌 / a 主色 b 影 c 明るい色 d,e 差し色 */
+const SPR = {
+  /* ---- 魔物 ---- */
+  koke: { p: { a: '#6fae4a', b: '#4a7d3a', c: '#a5d36a', d: '#d9e27a' }, r: [
+    '....d..', '.....d.', '......d', '...ccaa', '..caaaa', '.caaaaa', '.aawkaa', '.aakkaa', '.aaaaab', '.baaaab', '..bbbbb'] },
+  koke2: { p: { a: '#4f8f45', b: '#2f6138', c: '#8cc45c', d: '#f0b8c8', e: '#8a5a3a' }, r: [
+    '...d...', '..ddd.d', '...dcaa', '..caaaa', '.caaaaa', 'caaaaaa', 'aawkaaa', 'aakkaaa', 'baaaaab', 'baaabbb', '.bbbbbb', '..ee.ee', '.eee.ee'] },
+  mizumo: { p: { a: '#4f9fc4', b: '#33719c', c: '#a5dcec', d: '#2f8f7a' }, r: [
+    '......a', '.....ca', '....caa', '...caaa', '..caaaa', '..awkaa', '.aakkaa', '.aaaaad', '.baaadd', '..baada', '...bbbb'] },
+  mizumo2: { p: { a: '#3f7fb8', b: '#28508a', c: '#9ad4f0', d: '#e8f4f8', e: '#2f8f7a' }, r: [
+    '..d....', '.dcd..a', '..c..ca', '..aacaa', '.caaaaa', 'caaaaaa', 'aawkaaa', 'aakkaad', 'baaaadd', 'baaadda', '.baaaab', '..b.bbb', '.e..e.e'] },
+  homushi: { p: { a: '#d0693a', b: '#94402c', c: '#f0a850', d: '#5a3a34' }, r: [
+    '..d....', '...d...', '....ddd', '...dwkd', '...dkkd', '..caaad', '.caacad', 'dcaaaad', '.aacaad', 'dbaaaad', '..baabd', '.d.bbbd'] },
+  homushi2: { p: { a: '#b8483a', b: '#742c30', c: '#f4c060', d: '#40282c', e: '#f08a40' }, r: [
+    'd..d...', '.d..d..', '..d.ddd', '...dwkd', '.c.dkkd', 'ceaaadd', 'eaacaad', 'aaccaad', 'aaacaad', 'daaaaad', '.baacad', 'd.baaae', '.d..bce'] },
+  kinoko: { p: { a: '#b06a9a', b: '#7c4674', c: '#e0a8cc', d: '#ead8b8', e: '#c8ac88' }, r: [
+    '.....aa', '...caaa', '..caacc', '.caaacc', '.aacaaa', 'baacaab', '.bbbbbb', '...dddd', '...dkdd', '...dkdd', '...ddde', '...edde', '...ee.e'] },
+  kinoko2: { p: { a: '#8a4a90', b: '#5a3068', c: '#f0c060', d: '#ead8b8', e: '#b89a78' }, r: [
+    '......a', '....aaa', '..caaca', '.caaacc', 'caacaaa', 'aaccaab', 'baacabb', '.bbbbbb', '..ddddd', '..dkkdd', '.edwkdd', 'ee.dddk', '...eede', '..ee.ee'] },
+  ishi: { p: { a: '#8f8f98', b: '#62626e', c: '#c4c4c8', d: '#6fae4a' }, r: [
+    '....dda', '..cdcaa', '.ccaaaa', '.caaaaa', 'caawkaa', 'aaakkaa', 'aaaaaab', 'baaaabb', '.bbabbb', '.bb..bb'] },
+  ishi2: { p: { a: '#7c8494', b: '#525868', c: '#b8c4d0', d: '#e0b050' }, r: [
+    '....ccc', '...caaa', '...awka', '...akka', '.cc.aaa', 'ccaabbb', 'caacaad', 'aa.aadd', 'aa.aaad', 'bb.baaa', 'aa..bbb', 'bb.aab.', '...aab.', '..bbbb.'] },
+  tokage: { p: { a: '#b49a48', b: '#806a34', c: '#e4d080', d: '#d05a48' }, r: [
+    '.....aa', '....caa', '...awka', '...akka', '...aaaa', '..b.add', '.aabaaa', 'a..aacc', '...aacc', '..aaacc', '.ab.bcc', '.b..bbb', '......b'] },
+  tokage2: { p: { a: '#8f7a3c', b: '#5e5030', c: '#e8d488', d: '#c8503c', e: '#f0ead0' }, r: [
+    'e...d..', '.e.dda.', '..eaaaa', '...awka', '..aakka', '..aaaaa', 'b..aede', 'aabaaaa', 'a.baacc', '..aaacc', '.aaaacc', '.aab.cc', '.ab..bb', 'eee.bbb'] },
+  hasu: { p: { a: '#5fae88', b: '#3a7a64', c: '#bfe0b0', d: '#f0a0b8', e: '#f8d8e0' }, r: [
+    '......d', '....ded', '...ddee', '.aa.ddd', 'awkaaaa', 'akkaaaa', 'aaaaaaa', 'aakkkkk', '.accccc', 'aaccccc', 'a.accca', 'aab.bbb', 'bbb....'] },
+  yuge: { p: { a: '#d8d4e0', b: '#a8a2bc', c: '#f6f4f8', d: '#e09a80' }, r: [
+    '...c...', '....c.c', '..c.cca', '...ccaa', '.ccaaaa', 'ccaaaaa', 'caakkaa', 'aaakkaa', 'aadaaak', 'baaaaaa', '.baaaab', '..bba.b', '....b..'] },
+  nemuri: { p: { a: '#5a6ab0', b: '#3c4480', c: '#f0e0a0', d: '#d8d0e8', e: '#a89cc0' }, r: [
+    '......a', '.....aa', '...caaa', '..aaaca', '.aacaaa', 'aaaaaac', 'bbbbbbb', '...dddd', '...ddkd', '...kkdd', '...ddde', '..edddd', '..eeeee'] },
+  amigumo: { p: { a: '#6a5a88', b: '#463c60', c: '#a090c0', d: '#e8e4f0', e: '#d86a6a' }, r: [
+    '.....aa', '..a.caa', '.a.a.aa', 'a..aaab', '...akaa', 'aaaaeka', '...aaaa', '.aacaaa', 'a.caadd', '..aaddd', '.aaaadd', 'a.baaad', 'a..bbbb', 'a.....d'] },
+  amigumo2: { p: { a: '#4c3c70', b: '#30264c', c: '#c8a850', d: '#f0ecf4', e: '#e86a78' }, r: [
+    '..c...c', 'a.cc.cc', 'a.acccc', '.a.aaaa', '..aakaa', 'aaaaeka', 'a..aaae', '.aacaaa', 'aacaadd', 'a.aaddd', 'aaaaddd', 'a.bcaad', 'a..bbbc', '.a.....'] },
+  magma: { p: { a: '#4c4048', b: '#322a34', c: '#f08a3c', d: '#f8d060' }, r: [
+    '......c', '....c.d', '...aada', '..aacda', '.aaacaa', 'aacddaa', 'aaacdaa', 'acaaaac', 'bdcaadc', 'bbcaaca', '.bbbbbb', '.bb..bb'] },
+  tsurara: { p: { a: '#7cb8d4', b: '#4c7ca4', c: '#e0f4f8', d: '#8a9a78', e: '#68785c' }, r: [
+    '......c', '...c.cc', '...ccca', '.c.caaa', '.ccaaab', '.caaabb', 'caaaabb', 'bbbbbbb', '..dddde', '..dwkdd', 'dddkkdd', 'dd.dddd', 'ee.eeee'] },
+  hinoko: { p: { a: '#c4543c', b: '#883434', c: '#f4b050', d: '#f8e0a0', e: '#5a2c34' }, r: [
+    '..d....', '...da.a', '....aaa', 'e..awka', 'ee.akka', 'eec.aaa', 'eceaadd', 'ecaaaaa', '.eaaacd', '..aaacd', '..aaacd', '.aab.cd', '.bb..bb'] },
+  yoroi: { p: { a: '#6e7c8c', b: '#48525f', c: '#b4c0c8', d: '#b49a48', e: '#e8dcae' }, r: [
+    'e.....c', 'e...cca', '.e.ccaa', '..caaaa', '..ddkdd', '...dkdd', '.cc.eee', 'ccaaddd', 'caacaaa', 'aa.acaa', 'dd.aaca', '.d.baaa', '..ddbdd', '.eee.ee'] },
+  chitei: { p: { a: '#3c5a5e', b: '#263c46', c: '#78b0a0', d: '#e8c050', e: '#d86848' }, r: [
+    'd..d..c', '.d..dac', '.dd.aaa', '..daaaa', '...aeka', 'c..aeea', 'cc.aaaa', 'ccaadwd', 'caaaaaa', 'caacadd', 'a.aaadd', '.aaaadd', '.aab.dd', 'ddd.bbb'] },
+  mogura: { p: { a: '#8a6a58', b: '#5e463e', c: '#b8937a', d: '#f0a8a0', e: '#e8dcc0' }, r: [
+    '....aaa', '..aaaaa', '.caaaaa', '.caakaa', '.aaaaad', '.aaaadd', 'e.aaaaa', 'eeaaccc', 'eaaaccc', '..aaccc', '..bbbbb', '..ee.bb'] },
+  mogura2: { p: { a: '#6c5048', b: '#443430', c: '#a07c68', d: '#f0a8a0', e: '#e8dcc0' }, r: [
+    '...eeee', '..eccce', '.aaaaaa', '.caakka', '.caaaad', 'aaaaadd', 'aaaaaae', 'eaaaccc', 'eeaaccc', 'eeaaccc', 'e.aaacc', '..bbbbb', '.bbb.bb', '.eee.ee'] },
+  koumori: { p: { a: '#605478', b: '#403654', c: '#9484ac', d: '#e8c060' }, r: [
+    '.....a.', '..a.aa.', '..aaaaa', '...caaa', 'a..adaa', 'aa.aaaa', 'aaaaaac', 'abaabaa', 'b.babba', '...baab', '....b.b'] },
+  koumori2: { p: { a: '#443858', b: '#2a223c', c: '#7c6898', d: '#f0785c', e: '#c8a858' }, r: [
+    '..a..a.', '..aa.aa', 'e..aaaa', 'a..caaa', 'aa.adda', 'aaaaaaa', 'aacaaae', 'abaacaa', 'ab.aaca', 'b.baaaa', 'b..bbaa', '...b.bb', '.....e.'] },
+  tagaya: { p: { a: '#8a6a58', b: '#5e463e', c: '#79b050', d: '#f0a8a0', e: '#d8e080' }, r: [
+    '...c..e', '..cc.cc', '...cccc', '..aaaaa', '.aaakaa', '.aaaaad', '.caaadd', 'ccaaaaa', '.caaccc', '..aaccc', '..bbbbb', '..bb.bb'] },
+  drill: { p: { a: '#78808c', b: '#4c525e', c: '#c4ccd4', d: '#e0b050', e: '#8a6a58' }, r: [
+    '......c', '.....cb', '.....ca', '....cba', '....caa', '..eeeee', '.eeekee', '.eeeeee', 'c.eeddd', 'caeeeee', 'cbeeedd', '..eeeee', '..bb.bb'] },
+  tomoshi: { p: { a: '#a8504c', b: '#6c3038', c: '#f0a848', d: '#f8e090' }, r: [
+    '......c', '..a..cd', '..aa.aa', '...aaaa', 'a..adaa', 'aa.aaaa', 'aaaaacc', 'acaaccd', 'c.aaccd', '...aacc', '....bbb', '......c'] },
+  houshi: { p: { a: '#8c6494', b: '#5c4068', c: '#e0a8cc', d: '#a8d068' }, r: [
+    '....aaa', '..aacaa', '.acaaac', 'aaaaaaa', '..bbbbb', 'a..cdcc', 'aa.cccc', 'aaaaccc', 'adaabcc', 'd.abbbc', '...b.bb', '..d...d'] },
+  kiri: { p: { a: '#9cb8c8', b: '#6888a0', c: '#e0ecf0', d: '#e8b050', e: '#3c5068' }, r: [
+    '..a....', '..aa.aa', '..aaaaa', '.aaceec', '.aacekc', '.aaaccd', 'aaaaaad', 'abacaca', 'abaacac', 'bbacaca', '.baaaca', '..bbaaa', '....d.d'] },
+  numa: { p: { a: '#5c7c4c', b: '#3c5438', c: '#a8b868', d: '#f0ead0', e: '#c8683c' }, r: [
+    '..aa...', '..aeaaa', '.aaaaaa', '.aabaab', 'aaaaaaa', 'addadad', 'aaaaaaa', 'baaaaaa', 'bbacccc', 'abacccc', 'aaacccc', '.aaaccc', '.dd.bbb'] },
+  yume: { p: { a: '#e0c8e0', b: '#a88cb4', c: '#f8ecf4', d: '#f0a0b8', e: '#6c78b8' }, r: [
+    '...aa..', '...ad..', '...ad..', '...aaaa', '..caaaa', '..akkaa', '..aaaad', '.eaaaaa', 'eeeaccc', '.eaaccc', '..aaccc', '..aaaaa', '..bb.bb'] },
+  onsen: { p: { a: '#a88c74', b: '#705848', c: '#d4bca0', d: '#7cc8d0', e: '#8a9a78' }, r: [
+    '...c..c', '....c..', '..ddddd', '.adcddd', 'aaaddcd', 'acaaaaa', 'aaacaab', 'bbbbbbb', '..eeeee', '.eekkee', 'eeeeeee', 'ee.eeee', 'bb.bbbb'] },
+  oonemu: { p: { a: '#54609c', b: '#343c6c', c: '#a0acdc', d: '#f0e0a0', e: '#e0c8e0' }, r: [
+    '.d...d.', '.dd..dd', '..aaaaa', 'e.aaaaa', 'ee.kkka', 'eeaaaaa', 'ceeaacc', 'cceaaka', 'caaeeee', 'aaaeeee', 'aacadcd', '.aaaccc', '.baaacc', 'ddb.bbb'] },
+  /* ---- 悪魔 ---- */
+  kagami: { p: { a: '#8898b0', b: '#58647c', c: '#e0f0f4', d: '#c8a050', e: '#d85c60' }, r: [
+    'd....dd', '.d.dddd', '..ddccc', '..dcccc', '..dceec', '..dcccc', 'a.dcckc', 'aaddccc', 'aa.dddd', 'a.aaaaa', '..aabaa', '..bb.bb', '.ddd.dd'] },
+  hoshi: { p: { a: '#2c3860', b: '#1a2040', c: '#6880b8', d: '#f0e090', e: '#f0a060' }, r: [
+    '......d', '...d.dd', '...aaad', '..aaaaa', 'd.adaaa', '.aaeeaa', 'aaaaaaa', 'caddddd', 'caakkkk', 'aaddddd', 'a.aaaaa', '..cadaa', '...caaa', '....b.a'] },
+  tsume: { p: { a: '#5c3c6c', b: '#3a2648', c: '#9468a4', d: '#e8e0d0', e: '#f0a040' }, r: [
+    'd......', '.d...aa', '..d.aaa', '...aaaa', '...aeea', '...aaaa', '.aa.add', 'aaacaaa', 'a.aacaa', 'a.aaaaa', 'd.baaab', 'd.ba.bb', '..bb...', '.dbb...'] },
+  nageki: { p: { a: '#a8b0cc', b: '#7078a0', c: '#e0e4f0', d: '#4c5078' }, r: [
+    '....caa', '...caaa', '..caaaa', '..aadaa', '..aadda', '..aacaa', '.aaacdd', '.a.aadd', 'a..aaaa', '...aaaa', '..baaaa', '..b.baa', '.....ba', '......b'] },
+  kurogane: { p: { a: '#4a4e5c', b: '#2f323e', c: '#8a90a0', d: '#d8a848', e: '#d85c50' }, r: [
+    '..d....', '..dd.cc', '...dcaa', '...aaaa', '...aeed', '.ccaaad', 'cccaadd', 'caabbdb', 'aaacaad', 'aaaaaad', 'ddbaaad', 'aabdddd', '..aaa.a', '.bbbb.b'] },
+  yoru: { p: { a: '#38306c', b: '#221e44', c: '#6c5cac', d: '#f0d880', e: '#d87aa0' }, r: [
+    'd.....d', 'dd...dd', '.dd.ada', 'c..aaaa', 'cc.aeea', 'ccaaaaa', 'cacaakk', 'cacaaaa', 'caacadd', 'c.aaada', 'c.aaaaa', '..caaaa', '.caabaa', 'ccaabba'] },
+  /* ---- 人物の頭(8行)。体は共通 ---- */
+  h_senshi: { head: 1, wp: 'sword', p: { a: '#b84c44', b: '#7c343c', d: '#a8b0bc', e: '#707888' }, r: [
+    '......d', '....ddd', '...dddd', '...deee', '...dsss', '...esks', '...esks', '....sss'] },
+  h_souryo: { head: 1, wp: 'staff', p: { a: '#4c74b4', b: '#34508a', d: '#e8e0cc', e: '#d8b050' }, r: [
+    '.....dd', '....ddd', '....dde', '...ddee', '...ddde', '...dsks', '...dsks', '...dsss'] },
+  h_kuro: { head: 1, wp: 'orb', p: { a: '#503c78', b: '#342850', d: '#6c50a0', e: '#e0b850' }, r: [
+    '......d', '.....dd', '....ddd', '....eee', '.dddddd', '...bsks', '...bsks', '....sss'] },
+  h_shiro: { head: 1, wp: 'orb2', p: { a: '#e8e4dc', b: '#b4b0b8', d: '#f6f4ee', e: '#d8748c' }, r: [
+    '......d', '....ddd', '...dddd', '...dede', '..dddss', '..ddsks', '..ddsks', '...dsss'] },
+  h_touzoku: { head: 1, wp: 'dagger', p: { a: '#4c6c48', b: '#344c38', d: '#80583c', e: '#c8a050' }, r: [
+    '.......', '....ddd', '...dddd', '...eeee', '...dsss', '...dsks', '...dsks', '...aaaa'] },
+  h_karyudo: { head: 1, wp: 'bow', p: { a: '#6c8c3c', b: '#4a642c', d: '#4c7038', e: '#d85c44' }, r: [
+    '.....dd', '....ddd', '..ddddd', '.dddddd', '...esss', '...esks', '...esks', '....sss'] },
+  h_kouhei: { head: 1, wp: 'hammer', p: { a: '#c88a3c', b: '#8c5c30', d: '#e0b83c', e: '#604838' }, r: [
+    '......d', '....ddd', '...dddw', '..ddddd', '...esss', '...esks', '...eees', '....eee'] },
+  h_densetsu: { head: 1, wp: 'great', p: { a: '#3c6ca8', b: '#284878', d: '#f0d070', e: '#d0503c' }, r: [
+    '.....d.', '..d.ddd', '..ddddd', '.dddddd', '..deeee', '..dssks', '...ssks', '..eesss'] },
+  h_kishi: { head: 1, wp: 'lance', p: { a: '#8898b0', b: '#5c6880', d: '#c0c8d4', e: '#d05058' }, r: [
+    '......e', '.....ee', '....ddd', '...dddd', '...dddd', '...kkkk', '...dddd', '....ddd'] },
+  h_odori: { head: 1, wp: 'fan', p: { a: '#d8688c', b: '#984460', d: '#6c4038', e: '#f0c858' }, r: [
+    '....e..', '...dddd', '..ddddd', '..deeee', '..dssss', '..dsks.', '...sks.'.replace('.', 'd').slice(0, 7), '..d.sss'] },
+  h_shinobi: { head: 1, wp: 'dagger', p: { a: '#3c4460', b: '#282e44', d: '#3c4460', e: '#c85050' }, r: [
+    '.......', '....ddd', '...dddd', '.e.dddd', '..eeeee', '...dsks', '...dddd', '....ddd'] },
+  h_renkin: { head: 1, wp: 'orb2', p: { a: '#5c8c84', b: '#3c6460', d: '#d8d0c0', e: '#c89848' }, r: [
+    '....d..', '..ddddd', '..ddddd', '...eeee', '...eccc'.replace(/c/g, 's'), '...sksk'.replace(/k$/, 's'), '...ssss', '...dddd'] },
+  h_taichou: { head: 1, wp: 'sword', p: { a: '#8c3440', b: '#5c2430', d: '#e0b850', e: '#a87c38' }, r: [
+    'd......', '.d..ddd', '.ddddde', '..ddddd', '...dsss', '...dsks', '...esks', '...eeee'] },
+  shonin: { p: { a: '#6c7c5c', b: '#48543f', c: '#a0ac7c', d: '#c89858', e: '#3a2c34' }, r: [
+    '....aaa', '...aaaa', '..aaccc', '..aeeee', 'ddaewee', 'dcaeeee', 'dcdaaaa', 'dddacaa', 'ddaaaca', 'ddaaaca', '..aaaaa', '..bbbbb', '..b.bbb'] },
+  gakudan: { p: { a: '#c0785c', b: '#80483f', c: '#e8b088', d: '#e8c458', e: '#8c5c3c' }, r: [
+    '...d..d', '...dddd', '...aaaa', '..aakaa', '..aakaa', '..caaad', '...aaaa', '.aaaaaa', 'aeeeeee', 'aedcccc', '.eccccc', '..eeeee', '..bb.bb'] },
+  /* ---- 主人公と助手 ---- */
+  maou: { p: { a: '#7a4c8c', b: '#50305f', c: '#a878b4', d: '#f0e4c8', e: '#e8b84c' }, r: [
+    '.d.....', '.dd..cc', '..dcaaa', '...aaaa', '..aasss', '..askks', '..asess', '...asss', '.aaaeaa', 'aacaaea', 'aacaaaa', 'saaaaaa', '.baabaa', '.bbbbbb'] },
+  pico: { p: { a: '#e08a5c', b: '#a85848', c: '#f8c890', d: '#5c4468', e: '#f0d870' }, r: [
+    '...e...', '...ee..', '....aaa', 'd..aaaa', 'dd.awka', 'dddakka', '.ddaaac', '..d.aaa', '...aacc', '...aacc', '....a.a', '....b.b'] },
+  /* ---- 罠・施設 ---- */
+  spike: { p: { a: '#a8b0bc', b: '#687080', c: '#e8ecf0', d: '#4c4450' }, r: [
+    '..c...c', '..a...a', '.cab.ca', '.aab.aa', 'dddddddd'.slice(0, 7), '..c...c', '..a...a', '.cab.ca', '.aab.aa', 'ddddddd'] },
+  pit: { p: { a: '#1c1622', b: '#2c2432', c: '#6c5444' }, r: [
+    '...cccc', '.ccbbbb', 'ccbaaaa', 'cbaaaaa', 'cbaaaaa', 'cbaaaaa', 'cbaaaaa', '.cbaaaa', '..ccccc'] },
+  sticky: { p: { a: '#b8a83c', b: '#8c7c30', c: '#e8dc80' }, r: [
+    '...aa..', '.acaaaa', 'aaaaaab', 'aaaacca', '.baaaaa', '..aaaaa', 'a.bbaaa', 'aa.caaa', '...aaab', '....bb.'] },
+  poison: { p: { a: '#7c5c9c', b: '#54407c', c: '#a8d068' }, r: [
+    '..c....', '...aaa.', '.aaaaac', 'aabaaaa', 'aaaacaa', 'baaaaaa', 'aaabaaa', '.aaaaab', '..baaaa', '....bbb'] },
+  cage: { p: { a: '#c89848', b: '#886030', c: '#f0cc80', d: '#d85c50' }, r: [
+    '......d', '......c', '...cccc', '..caaaa', '.a.a.a.', '.a.a.a.', '.a.a.a.', '.c.c.c.', '.a.a.a.', '.a.a.a.', '.a.a.a.', '.bbbbbb', 'bbbbbbb'] },
+  nest: { p: { a: '#a88450', b: '#705434', c: '#d4b478', d: '#ece4d0', e: '#98b8a8' }, r: [
+    '.....dd', '...edde', '..dddde', '..dedde', 'cadddae', 'acaaaac', 'bacaaca', 'babacab', '.bbabba', '..bbbbb'] },
+  feeder: { p: { a: '#946c48', b: '#644830', c: '#c49868', d: '#98c054', e: '#e07858' }, r: [
+    '...d...', '..ddede', '.dedddd', 'ddddedd', 'ccccccc', 'aaaaaaa', 'babaaba', '.aaaaaa', '.bbbbbb', '..b...b'] },
+  spring: { p: { a: '#68b8c8', b: '#4488a4', c: '#d8f4f4', d: '#a0a0a8', e: '#70707c' }, r: [
+    '......c', '....c.c', '.....cc', '...c..a', '..dddaa', '.ddaaaa', 'ddacaaa', 'daaaaca', 'daaaaaa', 'edbaaab', '.eedddd', '..eeeee'] },
+  altar: { p: { a: '#786c8c', b: '#504860', c: '#a89cbc', d: '#e8a0b8', e: '#f0dc90' }, r: [
+    '......e', '.....ed', '.e...dd', '.d....d', '.c.cccc', '.caaaaa', '..aabaa', '...abda', '...aada', '..aabaa', '.caaaaa', 'bbbbbbb'] },
+  prison: { p: { a: '#707484', b: '#484c5c', c: '#a4a8b4', d: '#2a2430', e: '#e0b850' }, r: [
+    '..ccccc', '.caaaaa', 'caaaaaa', 'aadcdcd', 'aadcdcd', 'aadcdcd', 'aadccce', 'aadcdce', 'aadcdcd', 'aadcdcd', 'aadcdcd', 'bbbbbbb'] },
+  chest: { p: { a: '#a86c3c', b: '#744428', c: '#d49c5c', d: '#e8c458', e: '#f8f0d8' }, r: [
+    '..ccccc', '.cdaaaa', 'cadaaaa', 'aadaaaa', 'ddddddd', 'e.e.edd', 'aadaadk', 'aadaaad', 'badaaaa', 'bbdbbbb'] },
+  sign: { p: { a: '#b48854', b: '#78552f', c: '#dcb880', d: '#5c4030' }, r: [
+    '.cccccc', 'caaaaaa', 'aadaadd', 'addddda', 'aadaadd', 'baaaaaa', '.bbbbbb', '......b', '......b', '......b', '.....bb'] },
+  warp: { p: { a: '#5c7cc0', b: '#3c5090', c: '#b4d0f0', d: '#8c68b8' }, r: [
+    '...aaaa', '.aabbbb', 'aabdddd', 'abddccc', 'abdcaaa', 'abdcabb', 'abdcaac', 'abddccc', 'aabdddd', '.aabbbb', '...aaaa'] },
+  door: { p: { a: '#7c5c44', b: '#58402f', c: '#987458', d: '#c8a868' }, r: [
+    'ccacccc', 'aabaaca', 'bbbbbbb', 'caaabaa', 'aacabaa', 'bbbbbbb', 'aabaaad', 'acbacad', 'bbbbbbb', 'aaaabac', 'cacabaa', 'bbbbbbb'] },
+  wall: { p: { a: '#8a8c98', b: '#5a5c68', c: '#b4b8c0', d: '#c89848' }, r: [
+    'ddddddd', 'dcccbcc', 'dcaabca', 'dbbbbbb', 'dccbccc', 'daabcaa', 'dbbbbbb', 'dcccbcc', 'dcaabca', 'dbbbbbb', 'ddddddd'] },
+  jar: { p: { a: '#6fb0c8', b: '#4880a0', c: '#c8ecf0', d: '#a8744c', e: '#74503a' }, r: [
+    '...ddd.', '..d...d', '.d.....', 'ddddddd', '.cccaaa', '.dcaaaa', '.daaaab', '.dddddd', '..ddddd', '..edddd', '..eeeee'] },
+  /* ---- 飾り ---- */
+  d_rug: { p: { a: '#b05058', b: '#7c343f', c: '#e0a868' }, r: [
+    'c.c.c.c', 'bbbbbbb', 'baaaaaa', 'bacccca', 'bacaaac', 'bacacca', 'bacaaac', 'bacccca', 'baaaaaa', 'bbbbbbb', 'c.c.c.c'] },
+  d_candle: { p: { a: '#f0e4c8', b: '#c8b490', c: '#f8d868', d: '#b08c48' }, r: [
+    '......c', '.c...cc', '.c....a', '.a...aa', '.a...aa', '.a...ab', '.ddddda', '....ddd', '......d', '......d', '....ddd'] },
+  d_plant: { p: { a: '#5c9c50', b: '#3c6c3c', c: '#98c868', d: '#b8704c', e: '#7c4838' }, r: [
+    '..c...a', '.ca..ca', '..aaaca', 'c..abaa', 'aac.aab', '.aabaab', '...abab', '..ddddd', '..eeeee', '...dddd', '...dddd', '...eeee'] },
+  d_shelf: { p: { a: '#94643f', b: '#60402c', c: '#d06858', d: '#6898b8', e: '#d8c068' }, r: [
+    'aaaaaaa', 'abbbbbb', 'acdebcd', 'acdebcd', 'acdebcd', 'aaaaaaa', 'abbbbbb', 'aedcbbe', 'aedccde', 'aedccde', 'aaaaaaa', 'ab....b'] },
+  d_doll: { p: { a: '#d8a070', b: '#a06c4c', c: '#f0d0a8', d: '#c85868' }, r: [
+    '..aa...', '..acaaa', '...aaaa', '..aakaa', '..aaccc', '...acck', '....ddd', '.aaaaad', '.a.accc', '...accc', '..aaaaa', '.caa.bb'] },
+  d_vase: { p: { a: '#6c88b8', b: '#48608c', c: '#c0d4ec', d: '#e88898', e: '#6ca858' }, r: [
+    '..d...d', '.ddd.dd', '..d.e.d', '...ee.e', '....e.e', '...aaaa', '....caa', '..caaaa', '..caccc', '..aaaab', '...aabb', '...bbbb'] },
+  d_paint: { p: { a: '#c89c4c', b: '#8c6834', c: '#88b8c8', d: '#6c9858', e: '#f0dc90' }, r: [
+    '......b', 'aaaaaaa', 'abbbbbb', 'abccccc', 'abcecc.'.replace('.', 'c'), 'abccccd', 'abccddd', 'abddddd', 'abbbbbb', 'aaaaaaa'] },
+  d_clock: { p: { a: '#8c5c3c', b: '#5c3c2c', c: '#f0e8d0', d: '#d8b050' }, r: [
+    '.....aa', '...aaaa', '..aaccc', '..acccc', '..acckk', '..acccc', '..aaccc', '...aaaa', '...abbb', '...abbd', '...abdd', '..aaaaa', '..bbbbb'] },
+  /* ---- 家宝 ---- */
+  r_pillow: { p: { a: '#e8dcf0', b: '#b0a0c0', c: '#ffffff', d: '#e8b84c' }, r: [
+    'd......', '.aaaaaa', '.acccaa', 'aaccaaa', 'aacaaad', 'aaaaadd', 'aaaaaad', '.aaaaaa', '.bbbbbb', 'd......'] },
+  r_needle: { p: { a: '#c8d4e0', b: '#7c8c9c', c: '#ffffff', d: '#c85060' }, r: [
+    '......c', '......a', '......a', '.....ca', '.....aa', '.....aa', '.....ab', '....d.b', '..dd..b', '.d..ddd', '.ddddd.'] },
+  r_bell: { p: { a: '#e0b848', b: '#a07c30', c: '#f8e498', d: '#8c68a8' }, r: [
+    '.....dd', '....d.d', '.....dd', '....aaa', '...caaa', '..ccaaa', '..caaaa', '..caaaa', '.caaaaa', 'aaaaaab', 'bbbbbbb', '.....cc'] },
+  r_seed: { p: { a: '#a87848', b: '#70502f', c: '#d8b078', d: '#88c058' }, r: [
+    '...dd..', '....dd.', '......d', '....aaa', '...caaa', '..ccaaa', '..caaaa', '..caaab', '..aaaab', '...aabb', '....bbb'] },
+  r_seal: { p: { a: '#a83c4c', b: '#6c2838', c: '#e07870', d: '#e8c458' }, r: [
+    '.....aa', '...aaaa', '..acddd', '.acdaaa', '.adaada', '.adaddd', '.adaada', '.aadaaa', '..aaddd', '...aaaa', '.....bb'] },
+  r_drum: { p: { a: '#e8dcc0', b: '#b8a480', c: '#b8584c', d: '#e0b048' }, r: [
+    '.d.....', '..d.aaa', '..aaaaa', '.aaaaaa', '.baaaaa', '.cbbbbb', '.cdccdc', '.ccdcdc', '.cdccdc', '.cbbbbb', '..bbbbb'] },
+  r_quilt: { p: { a: '#6898b0', b: '#48708c', c: '#e8d898', d: '#d07880' }, r: [
+    '.aaaccc', '.aaaccc', '.aaaccc', '.dddaaa', '.dddaaa', '.dddaaa', '.cccddd', '.cccddd', '.cccddd', '.bbbbbb', '.b.b.b.'] },
+  r_pot: { p: { a: '#7c5c48', b: '#543c34', c: '#a88468', d: '#98c858', e: '#d8e888' }, r: [
+    '..e..d.', '...d.ed', '.cccccc', 'caddddd', '.aaaaaa', 'aacaaaa', 'aacaaaa', 'aaaaaaa', '.aaaaab', '.bbbbbb', '..b...b'] },
+  r_glass: { p: { a: '#c8a050', b: '#886830', c: '#d0ecf0', d: '#a878c8' }, r: [
+    '.aaaaaa', '..bbbbb', '..c...c', '..cdddd', '...cddd', '....cdd', '.....cd', '....c.d', '...c..d', '..c..dd', '..cdddd', '..bbbbb', '.aaaaaa'] },
+  /* ---- 道具のしるし ---- */
+  pick: { p: { a: '#a8b0bc', b: '#687080', c: '#e0e6ec', d: '#a07848', e: '#6b4a34' }, r: [
+    '...cccc', '.ccaaaa', 'caaabba', 'aab...d', 'ab....d', 'b.....d', '......d', '......d', '......d', '......d', '......e', '......e'] },
+  mend: { p: { a: '#8890a0', b: '#5c6474', c: '#c4ccd4', d: '#a07848', e: '#6b4a34' }, r: [
+    '.cccccc', '.caaaaa', '.aaaaaa', '.bbbbbb', '......d', '......d', '......d', '......d', '......d', '......e', '......e'] },
+  eye: { p: { a: '#f4ecd8', b: '#4f9fc4', c: '#c8b8a0' }, r: [
+    '....ccc', '..ccaaa', '.caaabb', 'caaabbk', 'caaabbk', '.caaabb', '..ccaaa', '....ccc'] },
+  flag: { p: { a: '#c8503c', b: '#8c3434', c: '#e88858', d: '#e8c458', e: '#a07848' }, r: [
+    '......d', 'eeeeeee', '.caaaaa', '.caaaaa', '.caaadd', '.caaadd', '.caaaaa', '.baaaaa', '.bbaaaa', '..bbaaa', '...bbaa', '....bba', '......b'] },
+  bed: { p: { a: '#8a5c70', b: '#5a3c50', c: '#b07c90', d: '#e8dcc4', e: '#a07848' }, r: [
+    '..ddddd', '.dddddd', '.dddddd', 'eccccce', 'eaaaaaa', 'eaaaaaa', 'eaaaaaa', 'ebbbbbb', 'eeeeeee', 'e......'] },
+  tent: { p: { a: '#c8a468', b: '#94744c', c: '#e4c890', d: '#3c2c34' }, r: [
+    '......c', '.....ca', '....caa', '....cad', '...caad', '...cadd', '..caadd', '..caddd', '.caaddd', '.caaddd', 'bbbbddd'] },
+  rubble: { p: { a: '#786c68', b: '#504846', c: '#a89c94', d: '#7c5838' }, r: [
+    '.....d.', '..c..d.', '.ca.dcc', '.aabcaa', 'caabaab', 'abbcaab', 'bbabbbb'] },
+};
+const BODY = ['...aaaa', '..aabaa', '.saaaea', '..baaaa', '...aaaa', '...b.bb'];
+const WEAPON = {
+  lance: [[13, 0, 1, 15, '#a8b0bc'], [12, 1, 3, 3, '#e0e6ec'], [0, 8, 3, 5, '#c84c54'], [1, 9, 1, 3, '#f0d070']],
+  fan: [[12, 6, 4, 2, '#f0c858'], [13, 8, 2, 2, '#e08c98'], [0, 9, 3, 2, '#f0c858']],
+  // [x,y,w,h,color] 16x16上の座標
+  sword: [[13, 5, 1, 6, '#dfe4ea'], [12, 11, 3, 1, '#c09a48'], [13, 12, 1, 2, '#6b4a34']],
+  great: [[13, 1, 2, 9, '#f4f0d0'], [13, 1, 1, 9, '#c8dcec'], [12, 10, 4, 1, '#e0b040'], [13, 11, 2, 2, '#7c3c34']],
+  staff: [[13, 4, 1, 11, '#a07848'], [12, 3, 3, 1, '#e8c860'], [13, 2, 1, 3, '#e8c860']],
+  orb: [[13, 5, 1, 10, '#7c5838'], [12, 3, 3, 3, '#e07850'], [13, 3, 1, 1, '#f8d090']],
+  orb2: [[13, 5, 1, 10, '#c8b890'], [12, 3, 3, 3, '#90d0c8'], [13, 3, 1, 1, '#f0ffff']],
+  dagger: [[13, 8, 1, 3, '#dfe4ea'], [13, 11, 1, 2, '#7c5838']],
+  bow: [[13, 4, 1, 1, '#a87040'], [14, 5, 1, 7, '#a87040'], [13, 12, 1, 1, '#a87040'], [12, 5, 1, 7, '#d8d4c8']],
+  hammer: [[13, 6, 1, 8, '#8c6040'], [11, 4, 5, 3, '#8890a0'], [11, 4, 5, 1, '#b8c0cc']],
+};
+const COMMON = { k: '#1d1626', w: '#fbf8ee', s: '#eec49c' };
+const OUTLINE = '#1d1626';
+const MAOU_LOOKS = {
+  std: { n: 'いつもの寝間着', p: {} },
+  moss: { n: '苔むした寝間着', p: { a: '#4f7d4a', b: '#335638', c: '#88b468' } },
+  sea: { n: '水底の寝間着', p: { a: '#3f6f98', b: '#2a4a6c', c: '#7cb4d0' } },
+  ember: { n: '残り火の寝間着', p: { a: '#a44c3c', b: '#6c302f', c: '#dc8c58' } },
+  snow: { n: '白い寝間着', p: { a: '#d4d0dc', b: '#a09cb0', c: '#f6f4f8' } },
+  gold: { n: '黄金の寝間着', p: { a: '#c49a3c', b: '#8a672c', c: '#f0d47c', e: '#d85c50' } },
+};
+const _cache = {};
+function sprite(id, look) {
+  const key = id + '|' + (look || '');
+  if (_cache[key]) return _cache[key];
+  const d = SPR[id], pal = Object.assign({}, COMMON, d.p, look ? MAOU_LOOKS[look].p : {});
+  const rows = d.head ? d.r.concat(BODY) : d.r;
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const g = c.getContext('2d'), on = {}, oy = 15 - rows.length;
+  rows.forEach((row, y) => { for (let i = 0; i < 7; i++) { const ch = row[i]; if (!ch || ch === '.') continue;
+    for (const x of [1 + i, 14 - i]) { g.fillStyle = pal[ch] || '#f0f'; g.fillRect(x, y + oy, 1, 1); on[x + ',' + (y + oy)] = 1; } } });
+  if (d.wp) for (const [x, y, w, h, col] of WEAPON[d.wp]) { g.fillStyle = col; g.fillRect(x, y, w, h); for (let i = 0; i < w; i++) for (let j = 0; j < h; j++) on[(x + i) + ',' + (y + j)] = 1; }
+  g.fillStyle = OUTLINE;
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) if (!on[x + ',' + y] && (on[(x - 1) + ',' + y] || on[(x + 1) + ',' + y] || on[x + ',' + (y - 1)] || on[x + ',' + (y + 1)])) g.fillRect(x, y, 1, 1);
+  return _cache[key] = c;
+}
+const _urls = {};
+function spriteImg(id, size = 32, look = '', cls = '') {
+  const key = id + '|' + look;
+  if (!_urls[key]) _urls[key] = sprite(id, look).toDataURL();
+  return `<img class="px ${cls}" src="${_urls[key]}" width="${size}" height="${size}" alt="">`;
+}
+</script>
+<script>
+'use strict';
+/* ゲームの中身(画面に触らない)。S がセーブされる全状態 */
+let S = null;
+const H = { say() {}, sfx() {}, fx() {}, ach() {}, stat() {}, seen() {}, toast() {}, battle(pid) {}, event() {}, over() {}, newMap() {}, chapterClear() {}, raidEnd() {}, save() {}, map() {} };
+const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const ri = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const idx = (x, y) => y * TW + x;
+const inB = (x, y) => x >= 0 && y >= 0 && x < TW && y < TH;
+const tile = (x, y) => inB(x, y) ? S.tiles[idx(x, y)] : null;
+const D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const has = k => !!S.skills[k];
+const isFloor = (x, y) => { const t = tile(x, y); return !!t && t.t === T.FLOOR; };
+const facOk = t => t && t.fac && !t.fac.broken;
+
+/* ---------- 新しいゲーム・地形 ---------- */
+function setMapSize(w, h) { TW = w; TH = h; ENT.x = w >> 1; _relV = _rchV = -1; _rtK = ''; _pf.clear(); _pfVer = -1; H.newMap(); }
+/* セーブを読みこむ(古いセーブにも対応) */
+function applyState(s) { S = s; S.w = S.w || 32; S.h = S.h || 20; S.relic = S.relic || {}; S.diff = S.diff || 'normal'; S.jar = S.jar || { w: 0, l: 0 }; setMapSize(S.w, S.h); }
+const mapSpec = (mode, ch) => mode === 'A' ? CHAPTERS[ch] : { z: [0, 1, 2, 3, 4], water: 3, lava: 2, w: 56, h: 32 };
+/* 寝床の部屋：寝床から3マス以内の通路。飾りと家宝はここに置く。家宝は置いている間だけ効く */
+const inRoom = (x, y) => isFloor(x, y) && Math.abs(x - S.maou.x) <= 3 && Math.abs(y - S.maou.y) <= 3;
+let _relV = -1, _rel = {}, _rchV = -1, _rch = null;
+const relic = k => { if (_relV !== S.ver) { _relV = S.ver; _rel = {}; for (const t of S.tiles) if (t.fac && FAC[t.fac.k].relic) _rel[FAC[t.fac.k].relic] = 1; } return !!_rel[k]; };
+/* 入口から歩いて行ける通路。寝床まで続いていなければ「ふさがれている」 */
+const reach = () => { if (_rchV !== S.ver) { _rchV = S.ver; _rch = multiField([ENT], 990); } return _rch; };
+const sealed = () => reach()[idx(S.maou.x, S.maou.y)] >= 999;
+function newState(mode, ch = 0, carry = null, diff = 'normal') {
+  const spec = mapSpec(mode, ch); setMapSize(spec.w || 32, spec.h || 20);
+  S = { w: TW, h: TH, relic: {}, jar: { w: 0, l: 0 }, diff, v: 1, mode, ch, wave: 0, time: 0, phase: 'prep', prep: 0, prepMax: 0, tiles: [], units: [], stock: [], caps: [], nut: 30, mana: 6, dig: 40, skills: {},
+    maou: { x: ENT.x, y: 6, hp: 60, mp: 10, carry: 0 }, parties: [], pend: [], nid: 1, freeCd: 0, evT: 0, plan: null, raid: null, fluidT: 0, tick: 0, ver: 1, won: 0, tut: 0 };
+  if (carry) Object.assign(S, carry);
+  genMap(spec);
+  S.maou.hp = maouMax(); S.maou.mp = maouMp();
+  if (!carry) for (let i = 0; i < 4; i++) S.stock.push(mkMon('koke'));
+  startPrep(true);
+}
+function genMap(c) {
+  const seeds = [], big = TW * TH / 640, many = n => Math.round(n * big);
+  for (let i = 0; i < many(16); i++) seeds.push({ x: rnd(TW), y: rnd(TH), z: i < many(5) ? 0 : pick(c.z) });
+  c.z.forEach(z => seeds.push({ x: rnd(5, TW - 5), y: rnd(6, TH - 4), z }));
+  const rich = []; for (let i = 0; i < many(9); i++) rich.push({ x: rnd(2, TW - 2), y: rnd(3, TH - 2) });
+  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) {
+    const p = { x: x + rnd(-1, 1), y: y + rnd(-1, 1) };
+    let b = seeds[0], bd = 1e9; for (const s of seeds) { const d = dist(s, p); if (d < bd) { bd = d; b = s; } }
+    const r = Math.min(...rich.map(s => dist(s, p)));
+    const edge = x === 0 || y === 0 || x === TW - 1 || y === TH - 1;
+    S.tiles.push({ t: edge ? T.ROCK : T.DIRT, z: b.z, n: clamp(Math.round(rnd(1, 4) + (r < 2.6 ? 5 - r : 0)), 0, 9), fl: 0, fac: null, v: ri(0, 3) });
+  }
+  const blob = (type, n, size) => { for (let i = 0; i < n; i++) { let x = ri(3, TW - 4), y = ri(7, TH - 3); for (let j = 0; j < size; j++) { const t = tile(x, y); if (t && x > 0 && y > 0 && x < TW - 1 && y < TH - 1 && !(Math.abs(x - ENT.x) < 4 && y < 9)) { t.t = type; t.src = 4; } const d = pick(D4); x += d[0]; y += d[1]; } } };
+  blob(T.ROCK, many(7), 5); if (c.water) blob(T.WATER, many(c.water), 5); if (c.lava) blob(T.LAVA, many(c.lava), 4);
+  for (let y = 0; y <= 5; y++) setFloor(ENT.x, y);
+  for (let y = 5; y <= 7; y++) for (let x = ENT.x - 1; x <= ENT.x + 1; x++) setFloor(x, y);
+  S.maou.x = ENT.x; S.maou.y = 6;
+}
+/* エンドレスで撃退を重ねると、左右と下へ土地が広がる。中身はそのまま残る */
+function expandMap(nw, nh) {
+  const ow = TW, oh = TH, old = S.tiles, dx = (nw - ow) / 2, seeds = []; for (let i = 0; i < nw * nh / 40; i++) seeds.push({ x: rnd(nw), y: rnd(nh), z: ri(0, 4) });
+  const ts = []; for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) {
+    const ox = x - dx, inside = ox >= 0 && ox < ow && y < oh, rim = y > 0 && (ox === 0 || ox === ow - 1 || y === oh - 1), edge = x === 0 || y === 0 || x === nw - 1 || y === nh - 1;
+    if (inside && !rim) { ts.push(old[y * ow + ox]); continue; }
+    let b = seeds[0], bd = 1e9; for (const s of seeds) { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; b = s; } }
+    const r = Math.random(); ts.push({ t: edge ? T.ROCK : r < .03 ? T.WATER : r < .05 ? T.LAVA : r < .1 ? T.ROCK : T.DIRT, z: b.z, n: ri(1, 6), fl: 0, fac: null, v: 0, src: 4 });
+  }
+  S.tiles = ts; S.w = nw; S.h = nh; S.maou.x += dx; for (const u of S.units) { u.x += dx; u.tx += dx; u.hx += dx; if (u.lx !== undefined) u.lx += dx; } S.ver++; setMapSize(nw, nh);
+  H.toast('地底が広がった！'); H.say('土地が広がったよ！ 新しい土を掘りに行こう。');
+}
+function setFloor(x, y) { const t = tile(x, y); delete t.hole; delete t.rf; t.t = T.FLOOR; t.n = 0; t.src = 0; S.ver++; }
+
+/* ---------- 魔物 ---------- */
+function mkMon(sp, lv = 1, q = 0, name = '') {
+  const u = { id: S.nid++, side: 'm', kind: 'mon', sp, name, lv, xp: 0, q, food: 70, age: 0, fav: 0, cd: 0, x: 0, y: 0, tx: 0, ty: 0, st: {} };
+  u.hp = stat(u).hp; H.seen('mon', sp); return u;
+}
+const unitDef = u => u.kind === 'mon' ? SPECIES[u.sp] : u.kind === 'demon' ? DEMONS[u.sp] : HEROES[u.sp];
+const unitName = u => u.name || unitDef(u).n;
+const unitSpr = u => u.kind === 'mon' || u.kind === 'demon' ? u.sp : HEROES[u.sp].spr;
+function stat(u) {
+  const d = unitDef(u), hero = u.kind === 'hero' || u.kind === 'thrall';
+  const g = hero ? (1 + (u.lv - 1) * (d.legend ? .05 : .115)) * (d.legend ? 1 - Math.min(.5, (S.mercy || 0) * .1) : 1) : 1 + (u.lv - 1) * .12 + (u.q || 0) * .08;
+  const m = u.side === 'm';
+  return { hp: Math.round(d.hp * g * (m && has('mon1') ? 1.2 : 1)), atk: d.atk * g * (m && has('mon2') ? 1.2 : 1) * (m && relic('drum') ? 1.12 : 1), def: d.def * (1 + (g - 1) * .6), spd: d.spd, rng: d.rng };
+}
+/* ストーリーは章ごとに上限が上がる。エンドレスは事実上なし(動作が重くならないための400匹だけ) */
+const monCap = () => S.mode === 'A' ? [40, 60, 90, 140, 200][S.ch] + (has('mon3') ? 30 : 0) : 400;
+const STOCK_CAP = 40;
+const fieldMons = () => S.units.filter(u => u.kind === 'mon');
+const xpNeed = lv => 8 + lv * 7;
+function gainXp(u, v) {
+  if (u.kind !== 'mon') return; u.xp += v * (has('mon4') ? 1.5 : 1);
+  while (u.xp >= xpNeed(u.lv) && u.lv < 30) {
+    u.xp -= xpNeed(u.lv); const r = u.hp / stat(u).hp; u.lv++;
+    const d = SPECIES[u.sp];
+    if (d.evo && u.lv >= d.evoLv) { const old = unitName(u); u.sp = d.evo; H.seen('mon', u.sp); H.stat('evo'); H.fx('evo', u); H.sfx('evo'); H.say(`${old}が${SPECIES[u.sp].n}に進化したよ！`); }
+    u.hp = Math.max(u.hp, r * stat(u).hp);
+  }
+}
+function addStock(u) { if (S.stock.length >= STOCK_CAP) { S.nut += 3; return false; } S.stock.push(u); return true; }
+function putUnit(u, x, y) { u.x = u.tx = x; u.y = u.ty = y; u.hx = x; u.hy = y; u.cd = .5; S.units.push(u); }
+function placeStock(id, x, y) {
+  const i = S.stock.findIndex(u => u.id === id); if (i < 0) return '手持ちから選んでね';
+  if (!isFloor(x, y)) return '通路にしか置けないよ'; if (y <= 1) return '入口のすぐ前には置けないよ';
+  const u = S.stock[i];
+  if (u.kind === 'mon' && fieldMons().length >= monCap()) return 'ダンジョンが魔物でいっぱい';
+  if (u.kind === 'thrall' && S.units.filter(v => v.kind === 'thrall').length >= thrallCap()) return '洗脳した勇者はこれ以上置けないよ';
+  if (S.units.some(v => v.kind === 'hero' && Math.hypot(v.x - x, v.y - y) < 2)) return '勇者に近すぎるよ';
+  S.stock.splice(i, 1); putUnit(u, x, y); H.sfx('place'); return '';
+}
+function recall(u) {
+  if (S.phase === 'raid') return '襲撃中は戻せないよ'; if (S.stock.length >= STOCK_CAP) return '手持ちがいっぱい';
+  S.units = S.units.filter(v => v !== u); S.stock.push(u); return '';
+}
+function feed(u) { if (S.nut < 5) return '養分が足りないよ(5必要)'; S.nut -= 5; u.food = 100; u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .4); gainXp(u, 9); H.sfx('eat'); return ''; }
+/* 土から生まれた魔物は、その場で暮らし始める。いっぱいなら手持ちへ */
+function hatch(u, x, y) { if (isFloor(x, y) && y > 1 && fieldMons().length < monCap()) { putUnit(u, x, y); return true; } return addStock(u); }
+function birth(sp) { const c = SPECIES[sp].cost; if (S.nut < c) return '養分が足りないよ'; if (S.stock.length >= STOCK_CAP) return '手持ちがいっぱい'; S.nut -= c; S.stock.push(mkMon(sp)); H.sfx('birth'); return ''; }
+/* 詰み防止：魔物が少ないときは、ただでコケダマを出せる */
+const canFree = () => S.freeCd <= 0 && fieldMons().length + S.stock.length < 4;
+function freeBirth() { if (!canFree()) return 'まだ使えないよ'; S.freeCd = 10; S.stock.push(mkMon('koke')); H.sfx('birth'); return ''; }
+
+/* ---------- 融合 ---------- */
+const rootSp = sp => LINE[sp] || sp;
+const hasAltar = () => S.tiles.some(t => facOk(t) && t.fac.k === 'altar');
+function breedResult(a, b) {
+  const p = rootSp(a.sp), q = rootSp(b.sp);
+  const r = RECIPES.find(r => (r[0] === p && r[1] === q) || (r[0] === q && r[1] === p));
+  return r ? { sp: r[2], recipe: RECIPES.indexOf(r) } : { sp: (a.lv >= b.lv ? a : b).sp, recipe: -1 };
+}
+function breed(a, b) {
+  if (!hasAltar()) return { err: '融合の祭壇が必要だよ' }; const out = [a, b].filter(u => S.units.includes(u)); if (out.length && S.phase === 'raid') return { err: '襲撃中は、手持ちの魔物だけ融合できるよ' }; if (S.nut < 8) return { err: '養分が8必要だよ' };
+  if (a.lv < 2 || b.lv < 2) return { err: '親はどちらもレベル2以上が必要だよ' };
+  const r = breedResult(a, b); S.nut -= 8; S.stock = S.stock.filter(u => u !== a && u !== b); S.units = S.units.filter(u => u !== a && u !== b);
+  const u = mkMon(r.sp, Math.max(1, Math.round(Math.max(a.lv, b.lv) * .6 + Math.min(a.lv, b.lv) * .15)), Math.min(10, Math.max(a.q, b.q) + 1));
+  if (out.length) putUnit(u, Math.round(out[0].x), Math.round(out[0].y)); else S.stock.push(u); if (r.recipe >= 0) H.stat('breed', r.sp); H.sfx('evo'); return { u, recipe: r.recipe };
+}
+
+/* ---------- 掘る・作る ---------- */
+const digMax = () => 40 + (has('dig1') ? 20 : 0) + Math.round((TW * TH - 640) / 60);
+function digErr(x, y) {
+  const t = tile(x, y); if (!t || t.t === T.FLOOR) return 'x'; if (x === 0 || y === 0 || x === TW - 1 || y === TH - 1) return 'ここは掘れないよ';
+  if (t.t === T.WATER || t.t === T.LAVA) return '水や溶岩は掘れないよ'; if (t.t === T.ROCK && !has('dig3')) return '岩は「岩くだき」を覚えると掘れるよ';
+  if (!D4.some(d => isFloor(x + d[0], y + d[1]))) return '通路のとなりから掘ってね';
+  if (S.dig < (t.t === T.ROCK ? 3 : 1)) return '掘る力がたまるのを待ってね'; return '';
+}
+function eggFor(t, x, y) {
+  const near = (ty) => { for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const q = tile(x + i, y + j); if (q && q.t === ty) return true; } return false; };
+  if (t.n >= 8 && Math.random() < .45) return 'tokage';
+  if (near(T.LAVA) || (t.z === 2 && Math.random() < .7)) return 'homushi';
+  if (near(T.WATER) || (t.z === 1 && Math.random() < .7)) return 'mizumo';
+  if (t.z === 3 && Math.random() < .7) return 'kinoko'; if (t.z === 4 && Math.random() < .6) return 'ishi';
+  if (near(T.ROCK) && Math.random() < .22) return 'koumori'; const r = Math.random(); return r < .12 ? 'homushi' : r < .26 ? 'mogura' : 'koke';
+}
+function dig(x, y) {
+  const e = digErr(x, y); if (e) return e; const t = tile(x, y);
+  S.dig -= t.t === T.ROCK ? 3 : 1; S.nut += Math.ceil(t.n / 2);
+  let u = null; if (Math.random() < .05 + t.n * (relic('seed') ? .08 : .055)) u = mkMon(eggFor(t, x, y));
+  setFloor(x, y); if (u && !hatch(u, x, y)) u = null; H.sfx('dig'); H.fx('dig', { x, y }); if (u) { H.fx('egg', { x, y, sp: u.sp }); H.sfx('birth'); } return '';
+}
+const facMax = k => Math.round(FAC[k].hp * (has('trap2') ? 1.5 : 1));
+const facUnlocked = k => S.mode !== 'A' || FAC[k].ch <= S.ch + 1;
+function build(k, x, y) {
+  const t = tile(x, y); if (k === 'wall') return reinforce(x, y); if (!isFloor(x, y)) return '通路にしか作れないよ'; if (FAC[k].deco && !inRoom(x, y)) return '飾りは寝床の部屋(寝床から3マス以内)に置いてね'; if (FAC[k].relic && (!S.relic[FAC[k].relic] || relic(FAC[k].relic))) return relic(FAC[k].relic) ? 'その家宝は、もう飾ってあるよ' : 'まだ持っていない家宝だよ'; if (y <= 1) return '入口のすぐ前には作れないよ'; if (facOk(t)) return 'もう何かあるよ';
+  if (x === S.maou.x && y === S.maou.y) return '魔王の寝床だよ'; if (S.units.some(u => u.kind === 'hero' && Math.round(u.x) === x && Math.round(u.y) === y)) return '勇者がいるよ';
+  if (S.nut < FAC[k].cost) return '養分が足りないよ'; S.nut -= FAC[k].cost; if (t.fac) S.nut += scrap(t.fac.k); t.fac = { k, hp: facMax(k), cd: 0 }; S.ver++; H.sfx('build'); return '';
+}
+/* 壁の強化(2段階) */
+const RF_COST = [3, 5];
+function reinforce(x, y) {
+  const t = tile(x, y); if (!t || t.t !== T.DIRT) return '強化できるのは土の壁だけだよ'; if ((t.rf || 0) >= 2) return 'これ以上は固くできないよ'; if (S.phase === 'raid') return '襲撃中は強化できないよ';
+  const c = RF_COST[t.rf || 0]; if (S.nut < c) return '養分が足りないよ'; S.nut -= c; t.rf = (t.rf || 0) + 1; S.ver++; H.map(); H.sfx('build'); return '';
+}
+/* 水と溶岩：くんでためる・流す */
+const JAR_MAX = 30, jarN = () => S.jar.w + S.jar.l;
+function scoop(x, y) {
+  const t = tile(x, y); if (S.phase === 'raid') return '襲撃中はくめないよ'; if (!t || x === 0 || y === 0 || x === TW - 1 || y === TH - 1) return 'x'; const src = t.t === T.WATER || t.t === T.LAVA, k = t.t === T.WATER || t.fl === 1 ? 'w' : 'l'; if (!src && !(t.t === T.FLOOR && t.fl)) return '水か溶岩を選んでね';
+  if (jarN() >= JAR_MAX) return 'つぼがいっぱい。どこかに流してね'; if (src && !D4.some(d => isFloor(x + d[0], y + d[1]))) return '通路のとなりからくんでね';
+  S.jar[k] += src ? 3 : 1; if (src) setFloor(x, y); t.fl = 0; S.ver++; H.map(); H.sfx('place'); return '';
+}
+function pour(x, y, k) { const t = tile(x, y); if (S.phase === 'raid') return '襲撃中は流せないよ'; if (!isFloor(x, y)) return '通路に流してね'; if (y < 3 || inRoom(x, y)) return y < 3 ? '入口のすぐ前には流せないよ' : '寝床がぬれちゃうよ！'; if (t.fl) return 'もう流れているよ'; if (S.jar[k] < 1) return k === 'w' ? '水がないよ。先に「くむ」でためよう' : '溶岩がないよ。先に「くむ」でためよう'; S.jar[k]--; t.fl = k === 'w' ? 1 : 2; H.map(); H.sfx('steam'); return ''; }
+const scrap = k => Math.floor(FAC[k].cost * .25);
+const rebuildCost = k => Math.ceil(FAC[k].cost * (has('trap4') ? .3 : .6));
+function rebuild(x, y) { const t = tile(x, y), c = rebuildCost(t.fac.k); if (S.phase === 'raid') return '襲撃が終わってから直そう'; if (S.nut < c) return '養分が足りないよ'; S.nut -= c; t.fac = { k: t.fac.k, hp: facMax(t.fac.k), cd: 0 }; S.ver++; H.sfx('build'); return ''; }
+function clearFac(x, y) {
+  const t = tile(x, y); if (!t || !t.fac) return 'そこに片付けるものはないよ'; if (S.phase === 'raid' && !t.fac.broken) return '襲撃中に片付けられるのは、がれきだけだよ';
+  if (t.fac.k === 'prison' && !t.fac.broken && S.caps.length > prisonRoom() - 2) return '捕虜が入っているよ';
+  S.nut += Math.floor(FAC[t.fac.k].cost * (t.fac.broken ? .25 : FAC[t.fac.k].deco ? 1 : .5)); t.fac = null; S.ver++; H.sfx('dig'); return '';
+}
+/* ---------- 直す・埋める ---------- */
+const eachTile = f => S.tiles.forEach((t, i) => f(t, i % TW, (i / TW) | 0));
+const isRubble = t => !!t && !!t.fac && !!t.fac.broken;
+const rubbles = () => { const r = []; eachTile((t, x, y) => { if (isRubble(t)) r.push({ x, y, k: t.fac.k }); }); return r; };
+const holes = () => { const r = []; eachTile((t, x, y) => { if (t.hole && t.t === T.FLOOR && !t.fac) r.push({ x, y }); }); return r; };
+const FILL = 2, FILL_HOLE = 1;
+function evict(x, y) { // 埋める場所にいる魔物に、となりへどいてもらう
+  const to = D4.map(d => [x + d[0], y + d[1]]).find(p => isFloor(p[0], p[1]) && p[1] > 1), us = S.units.filter(u => (Math.round(u.x) === x && Math.round(u.y) === y) || (u.tx === x && u.ty === y));
+  if (us.length && !to) return false; for (const u of us) { u.x = u.tx = to[0]; u.y = u.ty = to[1]; } for (const u of S.units) if (u.hx === x && u.hy === y && to) { u.hx = to[0]; u.hy = to[1]; } return true;
+}
+function fillTile(x, y) {
+  const t = tile(x, y); if (S.phase === 'raid') return '襲撃中は埋められないよ'; if (!isFloor(x, y)) return 'x'; if (y <= 4 && x === ENT.x) return '入口の通路は埋められないよ';
+  if (t.fac) return isRubble(t) ? '先にがれきを片付けてね' : '施設があるよ'; if (x === S.maou.x && y === S.maou.y) return '魔王の寝床だよ';
+  const c = t.hole ? FILL_HOLE : FILL; if (S.nut < c) return '養分が足りないよ'; if (!evict(x, y)) return '魔物がいて埋められないよ';
+  S.nut -= c; t.t = t.hole ? t.hole.t : T.DIRT; t.n = 0; t.fl = 0; delete t.hole; S.ver++; H.map(); H.sfx('build'); H.fx('dig', { x, y }); return '';
+}
+/* まとめて直す。養分が足りる分だけ進め、直した数を返す */
+function repairAll(kind) {
+  let n = 0; if (kind === 'rubble') { rubbles().forEach(r => { if (!clearFac(r.x, r.y)) n++; }); return n; }
+  if (S.phase === 'raid') return -1; if (kind !== 'hole') rubbles().forEach(r => { if (!rebuild(r.x, r.y)) n++; }); if (kind !== 'fac') holes().forEach(r => { if (!fillTile(r.x, r.y)) n++; }); return n;
+}
+const repairCost = kind => (kind !== 'hole' ? rubbles().reduce((s, r) => s + rebuildCost(r.k), 0) : 0) + (kind !== 'fac' ? holes().length * FILL_HOLE : 0);
+function breakFac(x, y, by) {
+  const t = tile(x, y); if (!facOk(t)) return; t.fac.broken = 1; t.fac.hp = 0; S.ver++; H.fx('break', { x, y }); H.sfx('break');
+  if (S.raid) S.raid.broken++;
+  if (t.fac.k === 'prison' && by) { let n = 0; while (S.caps.length > prisonRoom()) { const c = S.caps.pop(); const h = mkHero(c.sp, c.lv, by.pid || 0, c); h.hp = stat(h).hp * .6; putUnit(h, x, y); n++; } if (n) H.say(`牢屋がこわされて、捕虜が${n}人逃げた！`); }
+  else if (by) H.say(`${unitName(by)}に${FAC[t.fac.k].n}をこわされた！ あとで作り直そう。`);
+}
+const prisonRoom = () => S.tiles.reduce((n, t) => n + (facOk(t) && t.fac.k === 'prison' ? 2 : 0), 0);
+function moveMaou(x, y) { if (S.phase === 'raid') return '襲撃中は寝床を動かせないよ'; const t = tile(x, y); if (!isFloor(x, y) || t.fac) return '何もない通路を選んでね'; if (y < 4) return '入口に近すぎるよ'; S.maou.x = x; S.maou.y = y; let n = 0; eachTile((t, i, j) => { if (t.fac && FAC[t.fac.k].deco && !inRoom(i, j)) { S.nut += FAC[t.fac.k].cost; t.fac = null; n++; } }); S.ver++;
+  if (n) H.say(`部屋から外れた飾りを${n}つ片付けたよ。新しい部屋に置き直してね。`); H.sfx('place'); return ''; }
+
+/* ---------- 魔王・能力 ---------- */
+const maouMax = () => 60 + (relic('pillow') ? 25 : 0) + (has('maou1') ? 30 : 0) + S.wave * 2;
+const maouMp = () => 10 + (has('maou2') ? 6 : 0) + (has('maou4') ? 8 : 0);
+function learn(k) { const s = SKILLS[k]; if (has(k)) return '習得ずみ'; if (s.r && !has(s.r)) return '前の能力が先だよ'; if (S.mana < s.c) return '魔力が足りないよ'; S.mana -= s.c; S.skills[k] = 1; H.sfx('evo'); return ''; }
+
+/* ---------- 悪魔・捕虜・洗脳 ---------- */
+const demonCost = k => Math.round(DEMONS[k].cost * (relic('seal') ? .75 : 1));
+const demonOk = k => k === 'tsume' || (k === 'nageki' && has('dem1')) || ((k === 'kurogane' || k === 'kagami') && has('dem2')) || ((k === 'yoru' || k === 'hoshi') && has('dem4'));
+const demonLife = k => DEMONS[k].life * (has('dem3') ? 1.5 : 1) * (relic('glass') ? 1.3 : 1);
+function summon(k, x, y) {
+  if (S.phase !== 'raid') return '悪魔を呼べるのは襲撃中だけだよ'; if (!demonOk(k)) return 'まだ呼べないよ'; if (!isFloor(x, y)) return '通路に呼んでね'; if (S.mana < demonCost(k)) return '魔力が足りないよ';
+  S.mana -= demonCost(k); const u = { id: S.nid++, side: 'm', kind: 'demon', sp: k, lv: Math.max(1, Math.round(raidLv() * .7)), q: 0, cd: 0, st: {}, life: demonLife(k) };
+  u.hp = stat(u).hp; putUnit(u, x, y); H.seen('demon', k); H.sfx('summon'); H.fx('evo', u); return '';
+}
+/* 集合の旗：襲撃中、近くの魔物を呼び集める */
+const FLAG_T = 12, FLAG_CD = 22;
+function setFlag(x, y) { if (S.phase !== 'raid') return '旗を使えるのは襲撃中だけだよ'; if (S.flagCd > 0) return `旗はあと${Math.ceil(S.flagCd)}秒で使えるよ`; if (!isFloor(x, y)) return '通路に立ててね'; S.flag = { x, y, t: FLAG_T }; S.flagCd = FLAG_CD; H.sfx('capture'); return ''; }
+const thrallCap = () => has('cap3') ? 4 : 2;
+const washCost = c => 10 + c.lv * 2;
+function wash(i) {
+  const c = S.caps[i]; if (!has('cap2')) return '能力「洗脳」が必要だよ'; if (S.mana < washCost(c)) return '魔力が足りないよ'; if (S.stock.length >= STOCK_CAP) return '手持ちがいっぱい';
+  if (S.units.concat(S.stock).filter(u => u.kind === 'thrall').length >= thrallCap()) return `洗脳できるのは${thrallCap()}人まで`;
+  S.mana -= washCost(c); S.caps.splice(i, 1); const u = mkHero(c.sp, c.lv, 0, c); u.kind = 'thrall'; u.side = 'm'; u.hp = stat(u).hp; S.stock.push(u); H.stat('thrall'); H.sfx('summon'); return '';
+}
+function capture(h, how) {
+  if (HEROES[h.sp].legend || S.caps.length >= prisonRoom()) return false;
+  S.caps.push({ sp: h.sp, name: h.name, lv: h.lv, pers: h.pers, mp: 14 + h.lv * 4 }); removeHero(h); S.raid && S.raid.cap++;
+  H.stat('cap'); H.fx('capture', h); H.sfx('capture'); H.say(`${h.name}を${how}で捕獲！ 牢屋で魔力をもらおう。`); return true;
+}
+
+/* ---------- 襲撃 ---------- */
+function raidLv() {
+  if (S.mode === 'A') return CHAPTERS[S.ch].lv + S.wave + Math.floor(S.time / 240);
+  return 1 + Math.floor(S.time / 110) + Math.floor(S.wave * .7);
+}
+const isLegendWave = () => S.mode === 'A' ? !!CHAPTERS[S.ch].legend && S.wave === CHAPTERS[S.ch].waves - 1 : S.wave > 0 && (S.wave + 1) % 10 === 0;
+const isCaptainWave = () => S.mode === 'A' ? S.ch > 0 && S.ch < 4 && S.wave === CHAPTERS[S.ch].waves - 1 : (S.wave + 1) % 10 === 5;
+function planRaid() {
+  const lv = Math.max(1, Math.round((raidLv() + Math.min(5, fieldMons().length / 45)) * DIFFS[S.diff].m * (1 - Math.min(.6, (S.mercy || 0) * .12)))), w = S.mode === 'A' ? S.ch * 2 + S.wave : S.wave; let np = 1;
+  if (w >= 2 && Math.random() < .45) np++; if (w >= 5 && Math.random() < .55) np++; if (w >= 8 && Math.random() < .4) np++; if (w >= 12 && Math.random() < .5) np++; if (w >= 17 && Math.random() < .6) np++; const crowd = fieldMons().length; if (crowd > 60) np += Math.min(3, Math.floor(crowd / 80 + Math.random())); np = Math.min(7, np); // にぎやかなほど、うわさを聞いた隊が増える
+  const ps = [];
+  for (let i = 0; i < np; i++) {
+    let n = w === 0 ? 2 : ri(2, w < 3 ? 3 : 4); if (np > 2 && w < 12) n = Math.min(n, 3);
+    const pool = ['senshi', 'touzoku', 'karyudo', 'kuro', 'souryo']; if (w >= 2) pool.push('kouhei', 'shiro'); if (w >= 3) pool.push('odori', 'kishi'); if (w >= 4) pool.push('shinobi'); if (w >= 5) pool.push('renkin');
+    const m = []; for (let j = 0; j < n; j++) m.push(j === 0 ? pick(['senshi', 'senshi', w >= 2 ? 'kouhei' : 'touzoku', w >= 4 ? 'kishi' : 'senshi']) : pick(pool.filter(c => !m.includes(c))));
+    ps.push({ m, lv: Math.max(1, lv + ri(-1, 1)), at: i * rnd(7, 16) });
+  }
+  if (isCaptainWave()) ps[0].m[0] = 'taichou';
+  if (isLegendWave()) ps.push({ m: ['densetsu', 'souryo', 'kuro', 'senshi'], lv: lv + 1, at: ps.length * 12, legend: 1 });
+  return ps;
+}
+/* エンドレスの広さ：[撃退数, 横, 縦] */
+const GROW = [[0, 56, 32], [5, 72, 40], [10, 88, 48], [15, 104, 56]];
+function startPrep(first) {
+  S.phase = 'prep'; S.raid = null; S.parties = []; S.pend = [];
+  if (S.mode !== 'A' && !first) { const g = GROW.filter(g => S.wave >= g[0]).pop(); if (TW < g[1]) expandMap(g[1], Math.max(TH, g[2])); }
+  S.flag = null; S.flagCd = 0; S.prepMax = S.prep = (first ? 110 : 75) + (TW > 32 ? 15 : 0) + (TW > 40 ? 10 : 0);
+  if (!first && fieldMons().length + S.stock.length < 4) { S.prep += 40; H.say('魔物がほとんどいない…。次の襲撃まで、少し時間をかせいでおいたよ。'); }
+  S.evT = S.wave > 0 && Math.random() < .6 ? S.prep - rnd(12, 25) : -1; S.plan = planRaid(); H.save();
+}
+const earlyBonus = () => Math.floor(S.prep / 8);
+function startRaid(manual) {
+  if (S.phase !== 'prep') return; if (manual && S.wave > 0) { const b = earlyBonus(); if (b) { S.nut += b; H.toast(`早起きボーナス　養分+${b}`); } }
+  S.phase = 'raid'; S.raid = { t: 0, kill: 0, cap: 0, esc: 0, monHit: 0, nonKoke: 0, broken: 0, legend: 0 };
+  S.plan.forEach((p, i) => { const id = i + 1; S.parties.push({ id, wps: [], seen: [], signed: 0, lead: 0, back: 0, legend: p.legend || 0 }); p.m.forEach((sp, j) => S.pend.push({ sp, lv: p.lv, pid: id, at: p.at + j * .9 })); });
+  if (sealed()) { H.toast('道がふさがれている！'); H.say('寝床への道がつながっていないよ！ 勇者たちが、最短の道を掘って来る！'); }
+  H.sfx('raid'); H.say(isLegendWave() ? '伝説の勇者が来た…！ 罠では捕まえられないよ。総力戦だ！' : `襲撃だよ！ ${S.plan.length}組、全部で${S.pend.length}人！`);
+}
+function freshName() { const used = S.units.concat(S.stock, S.caps).map(u => u.name), l = HERO_NAMES.filter(n => !used.includes(n)); return pick(l.length ? l : HERO_NAMES); }
+function mkHero(sp, lv, pid, o) {
+  const u = { id: S.nid++, side: 'h', kind: 'hero', sp, lv, pid, name: o ? o.name : freshName(), pers: o ? o.pers : (HEROES[sp].legend ? 'brave' : pick(Object.keys(PERS))), cd: 0, hcd: 2, st: {}, x: 0, y: 0, tx: 0, ty: 0 };
+  u.hp = stat(u).hp; H.seen('hero', sp); return u;
+}
+const heroes = () => S.units.filter(u => u.kind === 'hero');
+const party = id => S.parties.find(p => p.id === id);
+const members = id => S.units.filter(u => u.kind === 'hero' && u.pid === id);
+function removeHero(h) {
+  h.dead = 1;
+  S.units = S.units.filter(u => u !== h);
+  if (S.maou.carry === h.id) {
+    const left = members(h.pid).filter(u => u.hp > 0);
+    if (left.length) { left.sort((a, b) => dist(a, h) - dist(b, h)); S.maou.carry = left[0].id; H.say(`${left[0].name}が魔王さまを担ぎ直した！ 急いで！`); }
+    else { S.maou.carry = 0; S.maou.hp = Math.round(maouMax() * .5); S.parties.forEach(p => { p.back = 0; p.goalKey = ''; }); S.units.forEach(u => { if (u.side === 'h') u.flee = 0; }); H.stat('rescue'); H.sfx('win'); H.toast('魔王さまを奪還！'); H.say('奪い返した！ 魔王さま、おかえりなさい！'); }
+  }
+}
+function killHero(h, by) {
+  if (h.dead) return; h.dead = 1; h.hp = 0; const g = 5 + h.lv; S.nut += g; H.fx('soul', { x: h.x, y: h.y, v: g }); H.sfx('down');
+  const x = Math.round(h.x), y = Math.round(h.y);
+  for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const t = tile(x + i, y + j); if (t && t.t === T.DIRT) t.n = Math.min(9, t.n + 2); }
+  if (Math.random() < .5) { const t = tile(x, y); hatch(mkMon(eggFor({ n: 3 + ri(0, 6), z: t ? t.z : 0 }, x, y), Math.max(1, Math.floor(h.lv / 4))), x, y); }
+  if (S.raid) { S.raid.kill++; if (HEROES[h.sp].legend) { S.raid.legend = 1; H.stat('legend'); } } H.stat('kill'); removeHero(h);
+}
+/* 負けたあとのやり直し：準備時間は全部戻り、負けるほど助けが増える(詰み防止) */
+function retryFrom(s) {
+  applyState(s); S.mercy = (S.mercy || 0) + 1; S.nut += 12 + S.mercy * 6; S.dig = digMax(); S.maou.hp = maouMax(); S.maou.mp = maouMp();
+  S.phase = 'prep'; S.prep = S.prepMax = 90; S.evT = -1; S.plan = planRaid(); H.save();
+}
+function endRaid() {
+  const r = S.raid; S.wave++; S.mercy = 0; const gain = 5 + S.wave; S.mana += gain; r.gain = gain; S.units = S.units.filter(u => u.kind !== 'demon');
+  S.maou.mp = maouMp(); S.stats = S.stats || {};
+  if (r.kill + r.cap > 0) { H.ach('first'); if (!r.monHit) H.ach('trap'); else if (!r.nonKoke) H.ach('koke'); }
+  H.sfx('win'); H.raidEnd(r); S.raid = null;
+  if (S.mode === 'A' && S.wave >= CHAPTERS[S.ch].waves) { S.phase = 'clear'; H.chapterClear(); } else startPrep();
+}
+function nextChapter() {
+  S.units.forEach(u => { if (u.kind === 'mon' || u.kind === 'thrall') S.stock.push(u); });
+  S.stock.sort((a, b) => (b.kind === 'thrall') - (a.kind === 'thrall') || (b.fav || 0) - (a.fav || 0) || stat(b).hp + stat(b).atk * 4 - stat(a).hp - stat(a).atk * 4); S.stock.length = Math.min(S.stock.length, 16);
+  const back = S.tiles.reduce((n, t) => n + (t.fac ? Math.floor(FAC[t.fac.k].cost * .5) : 0), 0);
+  newState('A', S.ch + 1, { stock: S.stock, skills: S.skills, nid: S.nid, nut: Math.min(120, S.nut + back) + 20, mana: S.mana + 8, caps: [], tut: 99, relic: S.relic }, S.diff);
+}
+
+/* ---------- 道さがし ---------- */
+const _pf = new Map(); let _pfVer = -1;
+/* 勇者用の道。m=0:通路を歩く 1:工兵がいる隊(近道なら壁も掘る) 2:道がふさがれている(すべて無視して最短で掘る) */
+function field(gx, gy, m = 0) {
+  if (_pfVer !== S.ver) { _pf.clear(); _pfVer = S.ver; } const key = gx + ',' + gy + ',' + m; if (_pf.has(key)) return _pf.get(key);
+  const f = new Float32Array(TW * TH).fill(1e9), B = [[idx(gx, gy)]]; f[idx(gx, gy)] = 0;
+  for (let c = 0; c < B.length; c++) { if (!B[c]) continue; for (const i of B[c]) { if (f[i] < c) continue; const x = i % TW, y = (i / TW) | 0, w = stepCost(x, y, m); for (const d of D4) { const nx = x + d[0], ny = y + d[1]; if (!inB(nx, ny)) continue; if ((nx === 0 || ny === 0 || nx === TW - 1 || ny === TH - 1) && !isFloor(nx, ny)) continue; const j = idx(nx, ny); if (f[j] > c + w) { f[j] = c + w; (B[c + w] = B[c + w] || []).push(j); } } } }
+  _pf.set(key, f); return f;
+}
+function stepCost(x, y, m = 0) {
+  const t = tile(x, y); if (m === 2) return t.t === T.FLOOR ? 20 : t.t === T.DIRT ? 21 : 30; // 同じ長さなら、通路や仲間の掘った穴を選ぶ
+  if (t.t === T.FLOOR) return facOk(t) && t.fac.k === 'door' && !t.fac.found ? 30 : 1;
+  return m === 1 ? (t.t === T.DIRT ? 14 + (t.rf || 0) * 22 : 60) : t.t === T.DIRT ? 300 : 340;
+}
+let foeF = null, flagF = null;
+/* 予想ルート：入口から寝床まで */
+let _rt = null, _rtK = '';
+function heroRoute() {
+  const k = S.ver + ',' + S.maou.x + ',' + S.maou.y + ',' + TW; if (_rtK === k) return _rt; _rtK = k; const m = sealed() ? 2 : 0, f = field(S.maou.x, S.maou.y, m), r = []; let x = ENT.x, y = ENT.y;
+  for (let n = 0; n < 600 && (x !== S.maou.x || y !== S.maou.y); n++) { let b = null, bv = 1e9; for (const d of D4) { const i = x + d[0], j = y + d[1]; if (!inB(i, j) || f[idx(i, j)] >= f[idx(x, y)]) continue; const v = f[idx(i, j)] + stepCost(i, j, m); if (v < bv) { bv = v; b = [i, j]; } } if (!b) break; [x, y] = b; r.push({ x, y, wall: !isFloor(x, y) }); }
+  return _rt = r;
+}
+function multiField(list, max) { // 魔物用。通路だけ
+  const f = new Int16Array(TW * TH).fill(999), q = []; for (const u of list) { const i = idx(Math.round(u.x), Math.round(u.y)); if (f[i]) { f[i] = 0; q.push(i); } }
+  for (let h = 0; h < q.length; h++) { const i = q[h], x = i % TW, y = (i / TW) | 0; if (f[i] >= max) continue; for (const d of D4) if (isFloor(x + d[0], y + d[1])) { const j = idx(x + d[0], y + d[1]); if (f[j] > f[i] + 1) { f[j] = f[i] + 1; q.push(j); } } }
+  return f;
+}
+function los(a, b) { const n = Math.ceil(dist(a, b) * 2); for (let i = 1; i < n; i++) if (!isFloor(Math.round(a.x + (b.x - a.x) * i / n), Math.round(a.y + (b.y - a.y) * i / n))) return false; return true; }
+
+/* ---------- 毎フレーム ---------- */
+function step(dt) {
+  if (!S || S.phase === 'clear' || S.phase === 'over') return;
+  S.time += dt; S.tick += dt; if (S.freeCd > 0) S.freeCd -= dt;
+  S.dig = Math.min(digMax(), S.dig + dt * .55 * (has('dig2') ? 1.6 : 1));
+  if (S.tick >= .5) { S.tick -= .5; slowTick(.5); }
+  if (S.phase === 'prep') {
+    S.prep -= dt; if (S.evT > 0 && S.prep < S.evT) { S.evT = -1; H.event(); }
+    S.maou.hp = Math.min(maouMax(), S.maou.hp + dt * 2); if (S.prep <= 0) startRaid();
+  } else {
+    S.raid.t += dt;
+    for (const p of S.pend.filter(p => p.at <= S.raid.t)) { const u = mkHero(p.sp, p.lv, p.pid); putUnit(u, ENT.x, ENT.y); S.pend.splice(S.pend.indexOf(p), 1); bubble(u, pick(PERS[u.pers].in)); }
+  }
+  _hs = S.units.filter(u => u.side === 'h'); _ms = S.phase === 'raid' ? S.units.filter(u => u.side === 'm') : [];
+  foeF = S.phase === 'raid' ? multiField(heroes(), 14) : null; if (S.flagCd > 0) S.flagCd -= dt; if (S.flag && (S.flag.t -= dt) <= 0) S.flag = null; flagF = S.flag && S.phase === 'raid' ? multiField([S.flag], 18) : null;
+  for (const u of S.units.slice()) { if (!u.dead && u.hp > 0 && S.units.includes(u)) { u.kind === 'hero' ? stepHero(u, dt) : stepMon(u, dt); if (S.phase === 'over') return; } }
+  for (const u of S.units.slice()) if (u.hp <= 0) u.kind === 'hero' ? killHero(u) : monDie(u);
+  if (S.phase === 'raid' && !S.pend.length && !heroes().length) endRaid();
+}
+function bubble(u, text) { u.say = text; u.sayT = 2.6; }
+function monDie(u) {
+  S.units = S.units.filter(v => v !== u); H.fx('puff', u);
+  const n = u.kind === 'mon' ? 2 : u.kind === 'thrall' ? 5 : 0; for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const t = tile(Math.round(u.x) + i, Math.round(u.y) + j); if (t && t.t === T.DIRT) t.n = Math.min(9, t.n + (n ? 1 : 0)); }
+  if (u.fav || u.name) H.say(`${unitName(u)}がたおれた…。土に還って、次の命になるよ。`);
+}
+function slowTick(dt) {
+  for (let i = 0, n = (has('dig4') ? 11 : 7) * (relic('pot') ? 1.5 : 1) * TW * TH / 640; i < n; i++) { const t = pick(S.tiles); if (t.t === T.DIRT && t.n < 6) t.n++; }
+  let drain = 0; const room = prisonRoom();
+  S.caps.forEach((c, i) => { if (i >= room) return; const v = Math.min(c.mp, .16 * dt * (has('cap4') ? 1.6 : 1) * (relic('bell') ? 1.35 : 1)); c.mp -= v; drain += v + (c.mp <= 0 ? .015 * dt : 0); }); S.mana += drain;
+  S.fluidT += dt; if (S.fluidT >= 1) { S.fluidT = 0; fluids(); }
+  for (let i = 0; i < S.tiles.length; i++) { const f = S.tiles[i].fac; if (!f || f.broken) continue; const x = i % TW, y = (i / TW) | 0; if (f.cd > 0) f.cd -= dt;
+    if (f.k === 'spring' || f.k === 'feeder') for (const u of S.units) if (u.side === 'm' && Math.abs(u.x - x) + Math.abs(u.y - y) <= 3) { if (f.k === 'spring') u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .03 * dt); else if (u.kind === 'mon') { u.food = Math.min(100, u.food + 4 * dt); gainXp(u, .1 * dt); } } }
+  for (const u of S.stock.slice()) if (u.kind === 'mon') gainXp(u, .11 * dt * (relic('quilt') ? 2 : 1)); // 手持ちも少しずつ育つ
+  for (const u of S.stock) u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .02 * dt);
+  const mons = fieldMons(); if (mons.length >= 30) H.ach('many'); if (mons.length >= 100) H.ach('wide');
+  for (const u of mons) ecology(u, dt, mons);
+}
+function fluids() {
+  for (let i = 0; i < S.tiles.length; i++) {
+    const s = S.tiles[i]; if ((s.t !== T.WATER && s.t !== T.LAVA) || !s.src) continue; const ty = s.t === T.WATER ? 1 : 2;
+    const q = [i], seen = { [i]: 1 }; let done = false;
+    for (let h = 0; h < q.length && !done && h < 14; h++) for (const d of D4) { const x = q[h] % TW + d[0], y = ((q[h] / TW) | 0) + d[1]; if (!inB(x, y) || y < 3) continue; const j = idx(x, y), t = S.tiles[j]; if (seen[j] || t.t !== T.FLOOR || (Math.abs(x - S.maou.x) < 2 && Math.abs(y - S.maou.y) < 2)) continue; seen[j] = 1;
+      if (!t.fl) { t.fl = ty; s.src--; done = true; H.map(); break; }
+      if (t.fl === ty) q.push(j); else { t.fl = 0; s.src--; done = true; H.map(); H.fx('steam', { x, y }); H.sfx('steam'); for (const u of heroes()) if (dist(u, { x, y }) < 2.6) hurt(u, 14 + raidLv() * 2, null, '罠'); break; } }
+  }
+}
+/* 生態系：食べる・飢える・増える */
+function ecology(u, dt, mons) {
+  const d = SPECIES[u.sp], x = Math.round(u.x), y = Math.round(u.y); u.age += dt; if (d.ab === 'regen') u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .015 * dt * 2);
+  const fl = tile(x, y).fl; if (fl === 1 && d.el === '水' || fl === 2 && d.el === '火') u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .04 * dt);
+  if (S.phase === 'prep') u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .012 * dt);
+  if (d.ab === 'till' && Math.random() < .12) { const t = tile(x + ri(-2, 2), y + ri(-2, 2)); if (t && t.t === T.DIRT && t.n < 9) t.n++; }
+  if (d.food === 'none') { gainXp(u, .04 * dt); return; }
+  u.food -= dt * (d.food === 'soil' ? .5 : .75);
+  if (d.food === 'soil' && u.food < 85) { let best = null; for (const e of D4) { const t = tile(x + e[0], y + e[1]); if (t && t.t === T.DIRT && t.n > 0 && (!best || t.n > best.n)) best = t; } if (best && Math.random() < .3) { best.n--; u.food += 24; gainXp(u, .8); } else if (tile(x, y).fl === 1 && d.el === '水') u.food += dt; }
+  if (u.food <= 0) { u.food = 0; u.hp -= stat(u).hp * .025 * dt; }
+  if (S.phase === 'prep' && u.food > 60 && u.age > 20 && mons.length < monCap() && Math.random() < (d.food === 'soil' ? .024 : .013) * (has('mon3') ? 1.3 : 1) * dt * 2 * (nearFac(x, y, 'nest', 4) ? 2.2 : 1)) {
+    const lim = Math.min(120, monCap() * (d.food === 'soil' ? .4 : .22)), same = mons.reduce((n, m) => n + (rootSp(m.sp) === rootSp(u.sp) ? 1 : 0), 0);
+    if (same < lim) { const c = mkMon(rootSp(u.sp), 1, u.q); c.food = 50; putUnit(c, x, y); u.food -= 35; u.age = 0; mons.push(c); H.fx('heart', u); }
+  }
+}
+function nearFac(x, y, k, r) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const t = tile(x + i, y + j); if (facOk(t) && t.fac.k === k) return t; } return null; }
+
+/* ---------- 動き ---------- */
+function tickSt(u, dt) { for (const k in u.st) { u.st[k] -= dt; if (u.st[k] <= 0) delete u.st[k]; } if (u.st.poison) u.hp -= (2 + stat(u).hp * .012) * dt; if (u.sayT > 0) u.sayT -= dt; if (u.hit > 0) u.hit -= dt; if (u.cd > 0) u.cd -= dt; }
+function walk(u, dt, next, mul = 1) {
+  const t = tile(Math.round(u.x), Math.round(u.y)); let v = stat(u).spd * mul * dt; if (u.st.slow) v *= .5; if (u.side === 'h' && t && t.fl === 1) v *= .65;
+  const dx = u.tx - u.x, dy = u.ty - u.y, d = Math.hypot(dx, dy); if (dx) u.face = dx < 0 ? -1 : 1;
+  if (d <= v) { u.x = u.tx; u.y = u.ty; const n = next(); if (n) { u.tx = n[0]; u.ty = n[1]; } return true; }
+  u.x += dx / d * v; u.y += dy / d * v; return false;
+}
+function hurt(t, v, by, tag) {
+  if (t.dead || t.hp <= 0) return; v = Math.max(1, Math.round(v)); t.hp -= v; t.hit = .18; H.fx('num', { x: t.x, y: t.y, v, side: t.side });
+  if (by && by.side === 'm' && S.raid) { S.raid.monHit++; if (!(by.kind === 'mon' && rootSp(by.sp) === 'koke')) S.raid.nonKoke++; }
+  if (t.hp <= 0) { if (t.kind === 'hero') { if (by) gainXp(by, 6 + t.lv * 2); killHero(t, by); } }
+  else if (t.kind === 'hero' && t.hp < stat(t).hp * .4 && !t.cried) { t.cried = 1; bubble(t, pick(PERS[t.pers].hurt)); }
+  if (by && by.kind !== 'hero' && t.kind === 'hero') gainXp(by, .5);
+}
+function attack(u, t, mul = 1) {
+  const a = stat(u), d = unitDef(u), is = k => d.ab === k || d.ab2 === k, dmg = q => Math.max(a.atk * .2, a.atk * mul * rnd(.85, 1.15) - stat(q).def * .6);
+  u.cd = d.cdm || 1.1; u.lunge = .16; H.fx(a.rng > 1.8 ? 'shot' : 'slash', { x: u.x, y: u.y, x2: t.x, y2: t.y, side: u.side }); H.sfx('hit');
+  const r = d.area || (is('area') || is('poisonArea') ? 1.5 : 0);
+  const list = r ? S.units.filter(v => v.side !== u.side && dist(v, t) <= r && los(t, v)) : [t];
+  for (const v of list) {
+    if (d.ab === 'capture' && v.kind === 'hero') { const p = v.hp / stat(v).hp, lim = u.sp === 'amigumo2' ? .6 : .4; if (p < lim && Math.random() < .3 + (has('cap1') ? .2 : 0) && capture(v, unitName(u) + 'の網')) { gainXp(u, 12); continue; } }
+    hurt(v, dmg(v) * (v === t ? 1 : .7), u); if (v.dead || v.hp <= 0) continue;
+    const boss = v.kind === 'hero' && HEROES[v.sp].legend;
+    if (is('slow')) v.st.slow = 2; if (is('poison') || is('poisonArea') || d.toxic) v.st.poison = 4;
+    if (is('sleep') && !boss && !v.st.awake && Math.random() < .35) { v.st.stun = 2.2; v.st.awake = 6; }
+    if (v.side === 'm' && (unitDef(v).ab === 'thorns' || unitDef(v).ab2 === 'thorns') && a.rng < 1.8) hurt(u, stat(v).atk * .35, v);
+  }
+}
+let _hs = [], _ms = []; // 陣営ごとの一覧(数が多くても軽くするため)
+function nearestFoe(u, rng) { let b = null, bd = 1e9; for (const v of u.side === 'm' ? _hs : _ms) { if (v.side === u.side || v.hp <= 0 || v.dead) continue; let d = dist(u, v); if (d > rng + .05) continue; if (v.kind === 'hero' && HEROES[v.sp].front) d -= .6; if (v.kind === 'hero' && v.id === S.maou.carry) d -= 1; if (d < bd && los(u, v)) { bd = d; b = v; } } return b; }
+
+function descend(u, f) { let b = null, bv = f[idx(u.x, u.y)]; for (const e of D4) { const x = u.x + e[0], y = u.y + e[1]; if (isFloor(x, y)) { const v = f[idx(x, y)] + Math.random() * .3; if (v < bv) { bv = v; b = [x, y]; } } } return b; }
+function stepMon(u, dt) {
+  tickSt(u, dt); if (u.kind === 'demon') { u.life -= dt; if (u.life <= 0) { S.units = S.units.filter(v => v !== u); H.fx('puff', u); return; } }
+  if (u.hp <= 0 || u.st.stun) return; const d = unitDef(u);
+  if (S.phase === 'raid') {
+    if (d.ab === 'heal' || d.ab2 === 'heal') { u.hcd = (u.hcd || 0) - dt; if (u.hcd <= 0) { let b = null; for (const v of S.units) if (v.side === 'm' && v !== u && Math.abs(v.x - u.x) < 3.5 && Math.abs(v.y - u.y) < 3.5 && v.hp < stat(v).hp * .75 && (!b || v.hp / stat(v).hp < b.hp / stat(b).hp)) b = v; if (b) { u.hcd = 2.5; b.hp = Math.min(stat(b).hp, b.hp + stat(u).atk * 2); H.fx('heal', b); gainXp(u, 1); } else u.hcd = .5; } }
+    if (d.heal && u.kind === 'thrall') heroHeal(u, dt);
+    const f = nearestFoe(u, stat(u).rng); if (f) { if (u.cd <= 0) attack(u, f); return; }
+    if (flagF && flagF[idx(Math.round(u.x), Math.round(u.y))] < 999) { if (flagF[idx(Math.round(u.x), Math.round(u.y))] > 1 || u.x !== u.tx || u.y !== u.ty) walk(u, dt, () => descend(u, flagF), 1.4); return; }
+    const lim = u.kind === 'demon' ? 14 : S.maou.carry ? 12 : 6;
+    const here = foeF ? foeF[idx(Math.round(u.x), Math.round(u.y))] : 999;
+    if (here <= lim) { walk(u, dt, () => descend(u, foeF), 1.25); return; }
+  }
+  /* 狩り */
+  if (u.kind === 'mon' && u.food < 42 && S.phase === 'prep' && (d.food === 'bug' || d.food === 'meat')) {
+    const prey = S.units.filter(v => v !== u && v.kind === 'mon' && !v.fav && (TIER1.includes(v.sp) || (d.food === 'meat' && v.sp === 'homushi')) && dist(u, v) < 6).sort((a, b) => dist(u, a) - dist(u, b))[0];
+    if (prey) { if (dist(u, prey) < 1.1) { if (u.cd <= 0) { S.units = S.units.filter(v => v !== prey); u.food = Math.min(100, u.food + 45); u.cd = 2; gainXp(u, 5 + prey.lv); H.fx('puff', prey); H.fx('heart', u); } return; }
+      if (u.x === u.tx && u.y === u.ty) { const f = multiField([prey], 8); let b = null, bv = f[idx(u.x, u.y)]; for (const e of D4) if (isFloor(u.x + e[0], u.y + e[1]) && f[idx(u.x + e[0], u.y + e[1])] < bv) { bv = f[idx(u.x + e[0], u.y + e[1])]; b = [u.x + e[0], u.y + e[1]]; } if (b) { u.tx = b[0]; u.ty = b[1]; } }
+      if (u.x !== u.tx || u.y !== u.ty) { walk(u, dt, () => null, 1.1); return; } }
+  }
+  /* 持ち場のまわりをぶらぶら */
+  if (u.x === u.tx && u.y === u.ty) { u.idle = (u.idle || 0) - dt; if (u.idle > 0) return; u.idle = rnd(.4, 2.2); const c = D4.map(e => [u.x + e[0], u.y + e[1]]).filter(p => isFloor(p[0], p[1]) && p[1] > 1); if (!c.length) return;
+    const far = p => Math.abs(p[0] - u.hx) + Math.abs(p[1] - u.hy); c.sort((a, b) => far(a) - far(b)); const n = far([u.x, u.y]) >= 3 ? c[0] : pick(c); u.tx = n[0]; u.ty = n[1]; }
+  else walk(u, dt, () => null, .6);
+}
+function heroHeal(u, dt) {
+  const d = HEROES[u.sp]; u.hcd = (u.hcd || 0) - dt; if (u.hcd > 0) return; const c = S.units.filter(v => v.side === u.side && v.kind !== 'demon' && dist(u, v) < 3.6 && v.hp < stat(v).hp * .7).sort((a, b) => a.hp / stat(a).hp - b.hp / stat(b).hp); if (!c.length) { u.hcd = .4; return; }
+  u.hcd = 3.2; const v = d.heal * (1 + (u.lv - 1) * .1); for (const t of d.healArea ? c : [c[0]]) { t.hp = Math.min(stat(t).hp, t.hp + v); H.fx('heal', t); }
+}
+const mates0 = u => S.units.some(v => v.kind === 'hero' && v.pid === u.pid && HEROES[v.sp].breaker);
+function stepHero(u, dt) {
+  tickSt(u, dt); if (u.hp <= 0) return; const d = HEROES[u.sp], p = party(u.pid) || S.parties[0] || { wps: [], seen: [] }, cx = Math.round(u.x), cy = Math.round(u.y), t = tile(cx, cy), carrying = S.maou.carry === u.id;
+  if (t.fl === 2) { u.hp -= (3 + stat(u).hp * .02) * dt; if (u.hp <= 0) return; }
+  if (cx !== u.lx || cy !== u.ly) { u.lx = cx; u.ly = cy; enterTile(u, t, cx, cy, p); if (u.dead || !S.units.includes(u)) return; }
+  if (u.st.stun) return; if (p.lead !== u.id && !S.units.some(v => v.id === p.lead)) p.lead = u.id;
+  if (d.heal) heroHeal(u, dt);
+  if (d.dispel && !carrying) { // 洗脳を解く
+    const th = S.units.find(v => v.kind === 'thrall' && v.hp > 0 && dist(u, v) < 3.8);
+    if (th && !(u.dcd > 0)) { if (!u.cast) bubble(u, `${th.name}、目を覚まして！`); u.cast = (u.cast || 0) + dt; if (u.cast >= 3) { u.cast = 0; u.dcd = 6; if (Math.random() < d.dispel - (has('cap3') ? .25 : 0)) { th.kind = 'hero'; th.side = 'h'; th.pid = u.pid; th.cried = 0; th.st = {}; H.fx('evo', th); H.sfx('break'); bubble(th, 'はっ…！ よくも！'); H.say(`${th.name}の洗脳が解けた！ こっちに攻撃してくるよ！`); } else bubble(u, 'だめ、届かない…'); } return; }
+    u.cast = 0; if (u.dcd > 0) u.dcd -= dt;
+  }
+  const seal = sealed(), md = seal && !S.maou.carry && !u.flee && !p.back ? 2 : mates0(u) ? 1 : 0; // 道の選び方
+  if (u.pers === 'coward' && u.hp < stat(u).hp * .3) u.flee = 1;
+  const mates = members(u.pid);
+  if (!carrying && !u.flee) { const f = nearestFoe(u, stat(u).rng); if (f) { if (u.cd <= 0) attack(u, f, (mates.filter(m => dist(m, u) < 3).length >= 3 ? 1.15 : 1) * (mates.some(m => m !== u && HEROES[m.sp].cheer && dist(m, u) < 4) ? 1.2 : 1)); return; } }
+  /* 施設をこわす・罠を外す */
+  if (!carrying && !u.flee && !p.back) {
+    if (u.job) { const j = u.job, jt = tile(j.x, j.y); if (!facOk(jt)) u.job = null; else if (Math.abs(j.x - u.x) + Math.abs(j.y - u.y) <= 1.6) { u.jcd = (u.jcd || 0) - dt; if (u.jcd <= 0) { u.jcd = 1; u.lunge = .16; jt.fac.hp -= TRAPS.includes(jt.fac.k) || jt.fac.k === 'sign' ? 4 : stat(u).atk * (d.breaker ? 1.8 : .8); H.fx('dig', j); H.sfx('hit'); if (jt.fac.hp <= 0) { breakFac(j.x, j.y, u); u.job = null; } } return; } }
+    if (!u.job && Math.random() < dt * 2) { const r = d.breaker ? 4 : d.scout ? 2 : 1; for (let j = -r; j <= r && !u.job; j++) for (let i = -r; i <= r; i++) { const q = tile(cx + i, cy + j); if (!facOk(q) || FAC[q.fac.k].deco || md === 2) continue; const key = idx(cx + i, cy + j), f = q.fac, trap = TRAPS.includes(f.k) || f.k === 'sign'; u.chk = u.chk || {}; if (u.chk[key]) continue; if (r > 1 && !los(u, { x: cx + i, y: cy + j })) continue; u.chk[key] = 1;
+      if (f.k === 'door') { if (d.scout) { f.found = 1; S.ver++; H.fx('puff', { x: cx + i, y: cy + j }); } continue; }
+      if (trap ? d.scout && Math.random() < (has('trap3') ? .3 : .65) : Math.random() < (d.breaker ? .95 : .22)) { u.job = { x: cx + i, y: cy + j, t: 0 }; if (Math.random() < .5) bubble(u, trap ? '罠、見っけ！' : 'これ、こわしちゃえ'); break; } } }
+  }
+  if (u.job) { u.job.t += dt; if (u.job.t > 10) u.job = null; }
+  /* 行き先 */
+  let gx, gy, home = u.flee || p.back || S.maou.carry;
+  if (u.job) { gx = u.job.x; gy = u.job.y; } else if (home) { gx = ENT.x; gy = ENT.y; } else {
+    if (!p.init) { p.init = 1; const n = md === 2 || p.legend || u.pers === 'brave' ? 0 : u.pers === 'lost' ? 3 : ri(0, 2); p.wps = wander(n); }
+    if (p.wps.length && p.lead === u.id && dist(u, p.wps[0]) < 1.2) p.wps.shift();
+    if (md === 2) p.wps.length = 0; const g = p.wps[0] || S.maou; gx = g.x; gy = g.y;
+    if (md !== 2 && p.lead === u.id && Math.random() < dt) { const greedy = mates.some(m => m.pers === 'greedy'); for (let i = 0; i < S.tiles.length; i++) { const q = S.tiles[i]; if (facOk(q) && q.fac.k === 'chest' && !p.seen.includes(i)) { const c = { x: i % TW, y: (i / TW) | 0 }; if (dist(c, u) < (greedy ? 10 : 6) && field(c.x, c.y)[idx(cx, cy)] < (greedy ? 18 : 10)) { p.seen.push(i); if (!p.legend && Math.random() < (greedy ? 1 : .6)) { p.wps.unshift(c); bubble(u, '宝箱だ！'); } break; } } } }
+    if (dist(u, S.maou) < 1.5 && los(u, S.maou)) { S.maou.fight = u.pid; H.battle(u.pid); return; }
+  }
+  if (home && cx === ENT.x && cy === ENT.y && u.y < .3) {
+    if (carrying) { S.phase = 'over'; H.over(); return; }
+    S.raid.esc++; removeHero(u); return;
+  }
+  const f = field(gx, gy, md);
+  /* 隊列：前衛が先、後衛は少し後ろ */
+  let mul = carrying ? .55 : u.flee ? 1.15 : 1;
+  if (!home && !u.job) { const my = f[idx(cx, cy)]; if (!d.front) { const fr = mates.find(m => HEROES[m.sp].front && dist(m, u) < 6); if (fr && f[idx(Math.round(fr.x), Math.round(fr.y))] >= my) mul = .45; } const back = Math.max(...mates.map(m => dist(m, u))); if (back > 5 && back < 14 && mates.every(m => f[idx(Math.round(m.x), Math.round(m.y))] >= my)) mul = .4; }
+  const nt = tile(u.tx, u.ty);
+  if (nt && nt.t !== T.FLOOR || (facOk(nt) && nt.fac.k === 'door' && !nt.fac.found)) { u.digT = (u.digT || 0) + dt * (d.breaker ? 2 : 1); if (u.digT > (nt.t === T.DIRT ? 2.4 : 5) * (1 + (nt.rf || 0) * 1.6) * (md === 2 ? .4 : 1)) { u.digT = 0; if (nt.t === T.FLOOR) breakFac(u.tx, u.ty, u); else { const was = { t: nt.t }; setFloor(u.tx, u.ty); nt.hole = was; S.raid.holes = (S.raid.holes || 0) + 1; H.fx('dig', { x: u.tx, y: u.ty }); H.sfx('dig'); H.map(); } } return; }
+  walk(u, dt, () => { let b = null, bv = f[idx(u.x, u.y)]; for (const e of D4) { const x = u.x + e[0], y = u.y + e[1]; if (!inB(x, y)) continue; const v = f[idx(x, y)] + stepCost(x, y, md) - 1 + Math.random() * .2; if (f[idx(x, y)] < f[idx(u.x, u.y)] && (b === null || v < bv)) { bv = v; b = [x, y]; } } return b; }, mul);
+}
+function wander(n) { const f = [], ok = reach(); S.tiles.forEach((t, i) => { if (t.t === T.FLOOR && i / TW > 4 && ok[i] < 999) f.push({ x: i % TW, y: (i / TW) | 0 }); }); const r = []; for (let i = 0; i < n; i++) r.push(pick(f)); return r; }
+function enterTile(u, t, x, y, p) {
+  if (!facOk(t) || t.fac.cd > 0 || (HEROES[u.sp].sneak && TRAPS.includes(t.fac.k) && t.fac.k !== 'cage' && Math.random() < .7)) return; const f = t.fac, boss = HEROES[u.sp].legend, dm = (has('trap1') ? 1.4 : 1) * (relic('needle') ? 1.25 : 1) * (1 + raidLv() * .1); if (u.pers === 'careful' && TRAPS.includes(f.k) && Math.random() < .35) { bubble(u, 'おっと、罠だ'); return; }
+  const wear = () => { f.hp -= 1; f.cd = 1.2; if (f.hp <= 0) breakFac(x, y, null); };
+  if (f.k === 'spike') { hurt(u, 10 * dm, null); wear(); }
+  else if (f.k === 'pit') { hurt(u, 9 * dm, null); u.st.stun = boss ? .5 : 2.5; f.cd = 2; wear(); if (!u.dead) bubble(u, 'うわっ！'); }
+  else if (f.k === 'sticky') { u.st.slow = 5; wear(); }
+  else if (f.k === 'poison') { u.st.poison = 7; wear(); }
+  else if (f.k === 'chest') { hurt(u, 13 * dm, null); u.st.stun = boss ? .3 : 1.5; wear(); if (!u.dead) bubble(u, 'ニセモノだ！'); }
+  else if (f.k === 'warp') { if (boss) return; wear(); f.cd = 5; H.fx('puff', u); u.x = u.tx = ENT.x; u.y = u.ty = 1; u.lx = ENT.x; u.ly = 1; H.fx('puff', u); bubble(u, 'あれ、入口？'); if (S.maou.carry === u.id) { } }
+  else if (f.k === 'sign') { if (p && !p.signed && !p.legend && !S.maou.carry) { p.signed = 1; p.wps = wander(2).concat(p.wps); bubble(u, '近道はこっちだって'); wear(); } }
+  else if (f.k === 'cage') { if (boss) return; if (S.caps.length >= prisonRoom()) { if (!S.raid.full) { S.raid.full = 1; H.say('捕獲おりが動いたけど、空いている牢屋がないよ！'); } u.st.stun = 1.5; f.cd = 4; return; } const r = u.hp / stat(u).hp, ch = (1 - r) * .95 + .25 + (has('cap1') ? .2 : 0); if (Math.random() < ch) { capture(u, '捕獲おり'); } else { bubble(u, 'あぶない！'); u.st.slow = 2; } wear(); }
+}
+/* 連れ去りの開始 */
+function kidnap(pid) { const m = members(pid).filter(u => u.hp > 0); if (!m.length) return; S.maou.carry = m[0].id; S.maou.hp = 0; S.parties.forEach(p => p.back = 1); S.units.forEach(u => { u.job = null; }); H.sfx('raid'); H.toast('魔王さまが連れ去られた！'); H.say('たいへん！ 運んでいるパーティを、地上に出る前に全滅させて！'); }
+</script>
+<script>
+'use strict';
+/* 魔王のコマンド戦闘。計算だけを行い、表示は ui.js が受け持つ */
+const Battle = {
+  start(pid) {
+    const foes = S.units.filter(u => u.kind === 'hero' && u.hp > 0 && u.pid === pid && dist(u, S.maou) < 5).slice(0, 4);
+    return { pid, foes, turn: 1, helped: 0, over: '', guard: 0, log: [`${foes[0].name}たちが寝床にふみこんできた！`] };
+  },
+  helpers() { return S.units.filter(u => u.side === 'm' && u.hp > 0 && dist(u, S.maou) < 4.5).sort((a, b) => stat(b).atk - stat(a).atk).slice(0, 3); },
+  atk() { return 11 + (has('maou4') ? 8 : 0) + S.wave * .7; },
+  mag() { return 9 + (has('maou4') ? 8 : 0) + S.wave * .6; },
+  can(b, c) {
+    if (c === 'ball') return has('maou2') && S.maou.mp >= 4; if (c === 'drain') return has('maou3') && S.maou.mp >= 5;
+    if (c === 'scare') return S.maou.mp >= 2; if (c === 'help') return this.helpers().length > 0 && b.turn - b.helped >= 2 || (b.helped === 0 && this.helpers().length > 0); return true;
+  },
+  hit(b, t, v, log) {
+    v = Math.max(1, Math.round(v * rnd(.85, 1.15) - stat(t).def * .4)); t.hp -= v; b.anim = b.anim || []; b.anim.push({ id: t.id, v }); log.push(`${t.name}に${v}のダメージ！`);
+    if (t.hp <= 0) { log.push(`${t.name}はたおれた。`); killHero(t); b.foes = b.foes.filter(f => f !== t); }
+  },
+  /* 1ターン進める。c はコマンド、ti はねらう相手の番号 */
+  turnGo(b, c, ti = 0) {
+    const log = [], m = S.maou; b.anim = []; b.guard = 0; const live = b.foes, t = live[Math.min(ti, live.length - 1)];
+    if (c === 'atk') { log.push('ネムルのまくら投げ！'); this.hit(b, t, this.atk(), log); }
+    else if (c === 'ball') { m.mp -= 4; log.push('ネムルはくらやみ玉をころがした！'); live.slice().forEach(f => this.hit(b, f, this.mag(), log)); }
+    else if (c === 'drain') { m.mp -= 5; log.push('ネムルはいのちを吸いとった！'); this.hit(b, t, this.mag() * 1.3, log); m.hp = Math.min(maouMax(), m.hp + this.mag()); }
+    else if (c === 'scare') { m.mp -= 2; log.push('ネムルは寝起きの顔ですごんだ！'); live.forEach(f => { const p = HEROES[f.sp].legend ? .1 : f.pers === 'coward' ? .85 : f.pers === 'brave' ? .25 : .45; if (Math.random() < p) { f.skip = 1; log.push(`${f.name}はすくみあがった。`); } }); }
+    else if (c === 'guard') { b.guard = 1; m.mp = Math.min(maouMp(), m.mp + 2); log.push('ネムルはふとんにもぐった。(MPが少し回復)'); }
+    else if (c === 'help') { b.helped = b.turn; log.push('ネムルは手下を呼んだ！'); for (const h of this.helpers()) { if (!b.foes.length) break; log.push(`${unitName(h)}の攻撃！`); this.hit(b, pick(b.foes), stat(h).atk * 1.2, log); } }
+    if (!b.foes.length) { b.over = 'win'; log.push('寝床を守りきった！'); return b.log = log; }
+    for (const f of b.foes) {
+      if (f.skip) { f.skip = 0; log.push(`${f.name}は動けない。`); continue; } const d = HEROES[f.sp], hurtF = b.foes.filter(x => x.hp < stat(x).hp * .5);
+      if (d.heal && hurtF.length && Math.random() < .6) { const x = hurtF[0]; x.hp = Math.min(stat(x).hp, x.hp + d.heal * (1 + f.lv * .1)); log.push(`${f.name}は${x.name}を回復した。`); continue; }
+      const v = Math.max(1, Math.round(stat(f).atk * rnd(.8, 1.15) * (b.guard ? .4 : 1))); m.hp -= v; b.anim.push({ id: 'maou', v }); log.push(`${f.name}の攻撃！ ネムルに${v}のダメージ。`);
+      if (m.hp <= 0) { m.hp = 0; b.over = 'lose'; log.push('ネムルは力つきて、ぐうぐう眠ってしまった…。'); break; }
+    }
+    b.turn++; return b.log = log;
+  },
+  finish(b) { delete S.maou.fight; if (b.over === 'win') H.stat('maouWin'); else kidnap(b.pid); },
+};
+</script>
+<script>
+'use strict';
+/* 音・記録(図鑑/実績/セーブ)・ランダムイベント */
+
+/* ---------- 音：低めでやわらかい音だけを使う ---------- */
+const Snd = {
+  ctx: null, vol: .5, bgmOn: true, last: {}, nextT: 0, i: 0,
+  init() {
+    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+    this.ctx = new A(); this.lp = this.ctx.createBiquadFilter(); this.lp.type = 'lowpass'; this.lp.frequency.value = 900;
+    this.out = this.ctx.createGain(); this.lp.connect(this.out); this.out.connect(this.ctx.destination); this.setVol(this.vol);
+    setInterval(() => this.music(), 200);
+  },
+  setVol(v) { this.vol = v; if (this.out) this.out.gain.value = v * .5; },
+  note(f, t, len, v = .2, type = 'sine', to = 0) {
+    const c = this.ctx, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (to) o.frequency.linearRampToValueAtTime(to, t + len);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g); g.connect(this.lp); o.start(t); o.stop(t + len + .05);
+  },
+  play(k) {
+    if (!this.ctx || !this.vol) return; const n = performance.now(); if (n - (this.last[k] || 0) < (k === 'hit' ? 160 : 70)) return; this.last[k] = n; const t = this.ctx.currentTime, N = (...a) => this.note(...a);
+    ({ dig: () => N(110, t, .1, .22, 'triangle', 70), hit: () => N(140, t, .08, .1, 'triangle', 90), place: () => N(196, t, .15, .18), build: () => { N(131, t, .12, .2, 'triangle'); N(165, t + .1, .15, .2, 'triangle'); },
+      birth: () => { N(196, t, .15, .14); N(262, t + .1, .22, .14); }, eat: () => { N(165, t, .1, .16); N(147, t + .1, .12, .16); }, evo: () => [196, 247, 294, 392].forEach((f, i) => N(f, t + i * .11, .35, .13)),
+      summon: () => { N(82, t, .7, .25, 'triangle', 123); N(98, t + .15, .6, .18); }, break: () => { N(98, t, .22, .25, 'triangle', 55); }, down: () => N(175, t, .3, .16, 'sine', 98), capture: () => { N(147, t, .12, .2); N(196, t + .12, .12, .2); N(147, t + .24, .25, .2); },
+      steam: () => N(90, t, .5, .16, 'triangle', 130), raid: () => [110, 104, 110, 131].forEach((f, i) => N(f, t + i * .2, .35, .24, 'triangle')), win: () => [196, 220, 262, 330].forEach((f, i) => N(f, t + i * .16, .5, .15)), ui: () => N(220, t, .07, .1) }[k] || (() => {}))();
+  },
+  /* 自作の曲。1小節8音のゆっくりした低音と旋律を、場面で切りかえる */
+  songs: {
+    calm: { bpm: 76, bass: [98, 0, 0, 0, 131, 0, 0, 0, 110, 0, 0, 0, 123, 0, 0, 0, 98, 0, 0, 0, 165, 0, 0, 0, 131, 0, 0, 0, 147, 0, 0, 0], mel: [294, 0, 0, 330, 0, 0, 247, 0, 0, 0, 262, 0, 294, 0, 0, 0, 247, 0, 0, 196, 0, 0, 220, 0, 330, 0, 294, 0, 0, 0, 0, 0] },
+    raid: { bpm: 104, bass: [82, 0, 82, 0, 98, 0, 82, 0, 82, 0, 82, 0, 110, 0, 104, 0, 87, 0, 87, 0, 110, 0, 87, 0, 98, 0, 98, 0, 92, 0, 78, 0], mel: [0, 0, 247, 0, 0, 196, 0, 0, 220, 0, 0, 0, 247, 0, 262, 0, 0, 0, 262, 0, 0, 220, 0, 0, 196, 0, 0, 185, 0, 0, 165, 0] },
+    boss: { bpm: 112, bass: [73, 0, 73, 73, 87, 0, 73, 0, 69, 0, 69, 69, 82, 0, 69, 0, 78, 0, 78, 78, 92, 0, 78, 0, 82, 0, 92, 0, 98, 0, 110, 0], mel: [294, 0, 0, 262, 0, 0, 220, 0, 277, 0, 0, 0, 220, 0, 0, 0, 311, 0, 0, 294, 0, 0, 233, 0, 247, 0, 220, 0, 196, 0, 165, 0] },
+  },
+  music() {
+    if (!this.bgmOn || !this.vol || document.hidden) { this.nextT = 0; return; } const c = this.ctx, k = typeof UI !== 'undefined' && S && S.phase === 'raid' ? (S.units.some(u => u.sp === 'densetsu') || UI.battle ? 'boss' : 'raid') : 'calm', s = this.songs[k], st = 30 / s.bpm;
+    if (this.nextT < c.currentTime) this.nextT = c.currentTime + .05;
+    while (this.nextT < c.currentTime + .45) { const i = this.i % 32; if (s.bass[i]) this.note(s.bass[i], this.nextT, st * 2.6, .13, 'triangle'); if (s.mel[i] && (this.i >> 5) % 3 !== 2) this.note(s.mel[i], this.nextT, st * 3, .055); this.nextT += st; this.i++; }
+  },
+};
+
+/* ---------- 記録 ---------- */
+const KEY = 'nebosuke-maou-garden-';
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem(KEY + k)) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); return true; } catch (e) { return false; } }, del(k) { try { localStorage.removeItem(KEY + k); } catch (e) { } } };
+const Prof = Object.assign({ mon: {}, hero: {}, demon: {}, recipe: {}, ach: {}, cnt: {}, clear: 0, best: 0, look: 'std', title: '', vol: .5, bgm: true }, store.get('profile', {}));
+const saveProf = () => store.set('profile', Prof);
+function gotAch(k) { if (Prof.ach[k]) return; Prof.ach[k] = 1; saveProf(); H.toast(`実績「${ACHS[k].n}」を達成！`); if (S) S.nut += 10; }
+H.ach = gotAch;
+H.seen = (kind, id) => { if (Prof[kind][id]) return; Prof[kind][id] = 1; saveProf(); };
+H.stat = (k, v) => {
+  Prof.cnt[k] = (Prof.cnt[k] || 0) + 1; const c = Prof.cnt[k];
+  if (k === 'cap') { if (c >= 5) gotAch('cap1'); if (c >= 25) gotAch('cap2'); } if (k === 'kill' && c >= 100) gotAch('kill'); if (k === 'evo' && c >= 5) gotAch('evo');
+  if (k === 'thrall') gotAch('thrall'); if (k === 'rescue') gotAch('rescue'); if (k === 'maouWin') gotAch('maou'); if (k === 'legend') gotAch('legend');
+  if (k === 'breed') { Prof.recipe[v] = 1; gotAch('breed'); if (Object.keys(Prof.recipe).length >= 5) gotAch('breed2'); if (Object.keys(Prof.recipe).length >= 14) gotAch('breed3'); if (v === 'chitei') gotAch('dragon'); } saveProf();
+};
+const saveSlot = m => 'save' + m;
+H.save = () => { if (S) store.set(saveSlot(S.mode), S); };
+const loadSave = m => { const d = store.get(saveSlot(m), null); // 読みこんだら applyState に渡す
+  return d && d.v === 1 ? d : null; };
+
+/* ---------- 撃退のごほうび(3つから1つ) ---------- */
+const GIFTS = [
+  { n: '肥えた土ぶくろ', spr: 'nest', d: () => `養分 +${20 + S.wave * 3}`, f: () => { S.nut += 20 + S.wave * 3; } },
+  { n: '魔力のしずく', spr: 'mizumo', d: () => `魔力 +${8 + S.wave}`, f: () => { S.mana += 8 + S.wave; } },
+  { n: '元気な卵', spr: 'koke', d: () => `Lv${2 + Math.floor(raidLv() / 4)}の魔物が1匹`, f: () => { addStock(mkMon(pick(BASE_BIRTH.filter(k => k !== 'koke')), 2 + Math.floor(raidLv() / 4), 2)); } },
+  { n: 'ごちそうの日', spr: 'feeder', d: () => 'ダンジョンの魔物が全員、経験アップ', f: () => { fieldMons().forEach(u => { u.food = 100; gainXp(u, 8 + raidLv()); }); } },
+];
+function rollGifts() {
+  const left = Object.keys(RELICS).filter(k => !relic(k)), l = GIFTS.slice().sort(() => Math.random() - .5).slice(0, left.length ? 2 : 3);
+  if (left.length) { const k = pick(left); l.push({ n: '家宝：' + RELICS[k].n, spr: 'r_' + k, relic: k, d: () => RELICS[k].d + '(寝床の部屋に飾ると効く)', f: () => { S.relic[k] = 1; } }); } return l;
+}
+
+/* ---------- 魔王のおねがい：いつも1つだけ出る小さな目標 ---------- */
+const cntSp = k => S.units.concat(S.stock).filter(u => u.kind === 'mon' && rootSp(u.sp) === k).length, facN = k => S.tiles.reduce((n, t) => n + (facOk(t) && t.fac.k === k ? 1 : 0), 0), P0 = k => Prof.cnt[k] || 0;
+const GOALS = [ // t:文 n:目標 v:いまの数 c:1なら出てからの増加分で数える
+  { t: '通路を40マスに広げて', n: 40, v: () => S.tiles.reduce((n, t) => n + (t.t === T.FLOOR), 0) }, { t: 'ダンジョンに魔物を15匹', n: 15, v: () => fieldMons().length }, { t: '勇者を1人捕まえて', n: 1, c: 1, v: () => P0('cap') }, { t: '新種を1つ融合で作って', n: 1, c: 1, v: () => P0('breed') },
+  { t: '寝床の部屋に飾りを3つ', n: 3, v: () => decoN() }, { t: 'コケダマの仲間を12匹', n: 12, v: () => cntSp('koke') }, { t: 'トゲ床を4つ', n: 4, v: () => facN('spike') }, { t: '勇者を8人倒して', n: 8, c: 1, v: () => P0('kill') }, { t: '魔物を30匹に', n: 30, v: () => fieldMons().length }, { t: '入口から寝床まで40歩に', n: 40, v: () => sealed() ? 0 : heroRoute().length },
+  { t: '魔物を2回進化させて', n: 2, c: 1, v: () => P0('evo') }, { t: '勇者を4人捕まえて', n: 4, c: 1, v: () => P0('cap') }, { t: '能力を5つ覚えて', n: 5, v: () => Object.keys(S.skills).length }, { t: '5種類の魔物を住まわせて', n: 5, v: () => new Set(fieldMons().map(u => u.sp)).size }, { t: '寝床の部屋に飾りを8つ', n: 8, v: () => decoN() },
+  { t: '勇者を25人倒して', n: 25, c: 1, v: () => P0('kill') }, { t: '10種類の魔物を住まわせて', n: 10, v: () => new Set(fieldMons().map(u => u.sp)).size }, { t: '魔物を70匹に', n: 70, v: () => fieldMons().length }, { t: '入口から寝床まで90歩に', n: 90, v: () => sealed() ? 0 : heroRoute().length }, { t: '新種を4つ融合で作って', n: 4, c: 1, v: () => P0('breed') },
+];
+const decoN = () => S.tiles.reduce((n, t) => n + (t.fac && FAC[t.fac.k].deco ? 1 : 0), 0);
+function goalNow() {
+  if (!S.goal) S.goal = { i: 0, base: 0 }; let g = GOALS[S.goal.i]; if (!g) return null; const v = g.v() - (g.c ? S.goal.base : 0); if (v < g.n) return { t: g.t, v: Math.max(0, v), n: g.n };
+  const a = 15 + S.goal.i * 3, m = 4 + S.goal.i; S.nut += a; S.mana += m; H.toast('おねがい達成！'); H.say(`「${g.t}」できたね！ 魔王さまから養分${a}と魔力${m}をもらったよ。`); H.sfx('evo'); S.goal.i++; g = GOALS[S.goal.i]; if (g) S.goal.base = g.c ? g.v() : 0; return g ? { t: g.t, v: 0, n: g.n } : null;
+}
+
+/* ---------- ランダムイベント ---------- */
+const floors = () => { const f = []; S.tiles.forEach((t, i) => { if (t.t === T.FLOOR && i / TW > 3) f.push({ x: i % TW, y: (i / TW) | 0, t }); }); return f; };
+const EVENTS = [
+  { n: '行商人ガラ', spr: 'shonin', t: '大きな荷物の影が、のそのそやって来た。「珍しい卵、買わないかい」', o: [
+    ['養分20で卵を買う', () => { if (S.nut < 20) return '養分が足りず、行商人は残念そうに帰った。'; S.nut -= 20; const u = mkMon(pick(['tokage', 'homushi', 'ishi', 'kinoko']), 3, 2); addStock(u); return `${unitName(u)}(Lv3)が手持ちに加わった！`; }],
+    ['養分12を魔力8と交換', () => { if (S.nut < 12) return '養分が足りなかった。'; S.nut -= 12; S.mana += 8; return '魔力を8もらった。'; }], ['お茶だけ出す', () => { S.nut += 5; return '「ごちそうさま」と、養分を5置いていった。'; }]] },
+  { n: '家具の配達', spr: 'shonin', t: '「だんな、寝室がさみしいねえ。いい品が入ってるよ」とガラがにやりと笑った。', o: [
+    ['養分25で家宝を1つ買う', () => { const l = Object.keys(RELICS).filter(k => !S.relic[k]); if (S.nut < 25) return '養分が足りなかった。'; if (!l.length) return '「もう全部お持ちじゃないか！」'; const k = pick(l); S.nut -= 25; S.relic[k] = 1; return `家宝「${RELICS[k].n}」を手に入れた！「作る」の「家宝」から、寝床の部屋に置こう。`; }],
+    ['世間話をする', () => { S.prep += 20; return 'ガラが地上で「あの洞くつは留守だよ」と言いふらしてくれた。準備時間+20秒'; }]] },
+  { n: '四つ耳の迷子', spr: 'koumori', t: '天井のすきまから、小さな影が3つ落ちてきた。', o: [
+    ['住まわせる', () => { for (let i = 0; i < 3; i++) { const p = pick(floors()); hatch(mkMon('koumori', 2), p.x, p.y); } return 'ヨツミミが3匹、天井に住みついた。'; }],
+    ['出口まで案内する', () => { S.mana += 7; return 'お礼に光る羽をくれた。魔力+7'; }]] },
+  { n: '小さな地震', spr: 'ishi', t: 'ずずず…と地面がゆれている。土がほぐれてきた。', o: [
+    ['おさまるのを待つ', () => { for (let i = 0; i < 60; i++) { const t = pick(S.tiles); if (t.t === T.DIRT) t.n = Math.min(9, t.n + 2); } H.map(); return '土がよくまざって、養分がふえた。'; }],
+    ['いまのうちに掘る', () => { S.dig = digMax(); return '掘る力が満タンになった！'; }]] },
+  { n: 'わき出す命', spr: 'koke', t: '通路のあちこちで、苔がもこもこ動いている。', o: [
+    ['そのまま育てる', () => { const f = floors(); let n = 0; for (let i = 0; i < 5 && fieldMons().length < monCap(); i++) { const p = pick(f); putUnit(mkMon('koke'), p.x, p.y); n++; } return `コケダマが${n}匹わいた！`; }],
+    ['集めて養分にする', () => { S.nut += 18; return '養分を18手に入れた。'; }]] },
+  { n: '地下水の音', spr: 'mizumo', t: '壁の向こうで、水のたまる音がする。', o: [
+    ['水を引きこむ', () => { const f = floors().filter(p => !p.t.fl && dist(p, S.maou) > 2); for (let i = 0; i < 7 && f.length; i++) f.splice(ri(0, f.length - 1), 1)[0].t.fl = 1; addStock(mkMon('mizumo', 2)); H.map(); return '通路に水たまりができ、ミズモが1匹ついてきた。'; }],
+    ['ふさいでおく', () => { S.nut += 8; return '湿った土から養分を8手に入れた。'; }]] },
+  { n: '迷子の魔物', spr: 'tokage', t: 'おなかをすかせた魔物が、寝床の前で丸くなっている。', o: [
+    ['養分10をあげる', () => { if (S.nut < 10) return 'あげられるものがなく、とぼとぼ去っていった。'; S.nut -= 10; const u = mkMon('tokage', 2 + Math.floor(raidLv() / 4), 1, 'マイゴ'); addStock(u); return 'すっかりなついた！ マイゴが仲間になった。'; }],
+    ['出口を教える', () => { S.mana += 5; return 'お礼に、光る石をくれた。魔力+5'; }]] },
+  { n: 'あやしい木箱', spr: 'chest', t: '見おぼえのない木箱がある。中から寝息が聞こえる。', o: [
+    ['開けてみる', () => { if (Math.random() < .65) { S.nut += 12; S.mana += 6; return '上等な枕と、養分12、魔力6が入っていた！'; } S.nut = Math.max(0, S.nut - 8); return '中身は空で、養分を8吸われてしまった。'; }],
+    ['そっとしておく', () => { S.units.forEach(u => gainXp(u, 5)); return '見張りの訓練になった。みんなの経験がふえた。'; }]] },
+  { n: '光る鉱石', spr: 'altar', t: '掘りかけの壁の奥が、ほんのり光っている。', o: [
+    ['魔物に食べさせる', () => { const u = pick(fieldMons().concat(S.stock.filter(u => u.kind === 'mon'))); if (!u) { S.mana += 6; return '食べる魔物がいないので、魔力6にした。'; } gainXp(u, 30); return `${unitName(u)}がぐんと成長した！`; }],
+    ['魔王が食べる', () => { S.mana += 9; return 'がりがり…おいしくない。でも魔力+9！'; }]] },
+  { n: '旅の楽団ポコリ', spr: 'gakudan', t: '石を打ち鳴らす小さな楽団が、一晩泊めてほしいという。', o: [
+    ['演奏をたのむ', () => { S.units.forEach(u => { u.food = 100; u.hp = stat(u).hp; }); return 'やさしい音色で、みんなの空腹と傷がすっかり治った。'; }],
+    ['道をふさいでもらう', () => { S.prep += 30; return '入口で大騒ぎして、勇者を足止めしてくれた。準備時間+30秒'; }]] },
+];
+</script>
+<script>
+'use strict';
+/* 地上とダンジョンの描画。カメラは、遊ぶ人が動かしたときだけ動く */
+const cv = document.getElementById('cv'), cx2 = cv.getContext('2d');
+const base = document.createElement('canvas'), bg = base.getContext('2d'), skyCv = document.createElement('canvas');
+let tkeys = [], skyKey = '', anim = 0, mapT = 0; const FX = [], SKY = 112; // SKY=地上の高さ
+const cam = { x: 0, y: 0, z: 1, fit: 1, w: 0, h: 0, d: 1 };
+H.fx = (k, o) => { if (FX.length < 160) FX.push({ k, x: o.x, y: o.y, v: o.v, sp: o.sp, side: o.side, x2: o.x2, y2: o.y2, t: 0 }); };
+H.map = () => { mapT = 0; };
+H.newMap = () => { base.width = TW * 16; base.height = TH * 16; tkeys = []; skyKey = ''; mapT = 0; cam.fresh = 1; };
+const ZCOL = [['#5a4038', '#48332f', '#6e5044'], ['#405058', '#33414b', '#54686c'], ['#6e3c34', '#582f2e', '#884c3c'], ['#554060', '#44324f', '#6c5274'], ['#5a555c', '#48444c', '#716c70']];
+const hash = (x, y, k) => { let h = (x * 374761 + y * 668265 + k * 1442695) | 0; h = (h ^ (h >> 13)) * 1274126; return ((h ^ (h >> 16)) >>> 0) % 1000 / 1000; };
+/* ---------- カメラ ---------- */
+function resize() {
+  const st = document.getElementById('stage'), w = st.clientWidth, h = st.clientHeight; if (!w || !h) return; const d = Math.min(2, window.devicePixelRatio || 1);
+  cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = Math.round(w * d); cv.height = Math.round(h * d); const wide = cam.z / cam.fit; cam.w = w; cam.h = h; cam.d = d; cam.fit = Math.min(w / (TW * TS), h / (TH * TS + SKY)); cam.z = cam.fit * wide;
+  if (cam.fresh) { cam.fresh = 0; camHome(); } clampCam();
+}
+/* はじめの見え方：指で押せる大きさになるように、入口を中心に映す */
+function camHome() { const touch = matchMedia('(pointer:coarse)').matches || cam.h < 460; cam.z = Math.max(cam.fit, (touch ? 26 : 25) / TS); camTo(ENT.x, 4); }
+function camTo(x, y) { cam.x = x * TS + 16; cam.y = y * TS + 16; clampCam(); }
+function clampCam() {
+  cam.z = clamp(cam.z, cam.fit, Math.max(cam.fit, 2.2)); const vw = cam.w / cam.z / 2, vh = cam.h / cam.z / 2, W = TW * TS, B = TH * TS;
+  cam.x = vw * 2 >= W ? W / 2 : clamp(cam.x, vw, W - vw); cam.y = vh * 2 >= B + SKY ? (B - SKY) / 2 : clamp(cam.y, vh - SKY, B - vh);
+}
+function zoomAt(k, px, py) { const wx = cam.x + (px - cam.w / 2) / cam.z, wy = cam.y + (py - cam.h / 2) / cam.z; cam.z = clamp(cam.z * k, cam.fit, Math.max(cam.fit, 2.2)); cam.x = wx - (px - cam.w / 2) / cam.z; cam.y = wy - (py - cam.h / 2) / cam.z; clampCam(); }
+const toCell = (px, py) => { const fx = (cam.x + (px - cam.w / 2) / cam.z) / TS, fy = (cam.y + (py - cam.h / 2) / cam.z) / TS; return { x: Math.floor(fx), y: Math.floor(fy), fx: fx - .5, fy: fy - .5 }; };
+/* ---------- 地上の絵(16倍率のドット) ---------- */
+const SKYS = {
+  day: { s: ['#7fb0c4', '#98c2cc', '#b8d4cc'], sun: '#f6ecc0', far: '#7d9ca4', hill: '#6d9264', near: '#567c4a', grass: '#79a850', dark: '#4a6b3e', wall: '#d8ccb4', roof: '#b0604c', win: '#5c5466', cloud: '#dce8e4' },
+  eve: { s: ['#8c7494', '#c08a88', '#e0ac88'], sun: '#f4d08c', far: '#80688a', hill: '#6c6a5c', near: '#54603f', grass: '#7c8c48', dark: '#454f36', wall: '#d0b49c', roof: '#94503f', win: '#f0cc78', cloud: '#e4bca4' },
+  night: { s: ['#1e2140', '#2a2f54', '#3a4268'], sun: '#ece8cc', far: '#2c3458', hill: '#28384a', near: '#24403c', grass: '#38583f', dark: '#1e332f', wall: '#6c6c84', roof: '#4c3c5c', win: '#f0cc78', cloud: '#3f4870', stars: 1 },
+};
+function skyTone() { if (S.mode === 'A') return ['day', 'day', 'eve', 'eve', 'night'][S.ch]; return isLegendWave() ? 'night' : ['day', 'eve', 'night'][Math.floor(S.wave / 2) % 3]; }
+function paintSky(g, w, h, tone, ex) {
+  const p = SKYS[tone], R = (c, x, y, a, b) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), a, b); }, gy = h - 9;
+  p.s.forEach((c, i) => R(c, 0, i * 14, w, h)); for (let i = 0; i < w; i += 3) { if (hash(i, 1, 3) < .5) R(p.s[1], i, 13, 3, 1); if (hash(i, 2, 3) < .5) R(p.s[2], i, 27, 3, 1); }
+  if (p.stars) for (let i = 0; i < w / 9; i++) R('#c8cce0', hash(i, 4, 4) * w, hash(i, 5, 4) * 24, 1, 1);
+  R(p.sun, w * .8, 5, 6, 8); R(p.sun, w * .8 - 1, 6, 8, 6);
+  for (let x = 0; x < w; x++) { const m = 14 + Math.sin(x * .05) * 5 + Math.abs(((x * .8) % 34) - 17) * .5; R(p.far, x, gy - m, 1, m); }
+  for (let x = 0; x < w; x++) { const m = 8 + Math.sin(x * .035 + 2) * 5 + Math.sin(x * .11) * 1.5; R(p.hill, x, gy - m, 1, m); }
+  /* 城 */
+  const cx = Math.round(w * .16), cy = gy - 13; R(p.wall, cx, cy - 8, 24, 16); [[-3, 16], [9, 21], [21, 16]].forEach(([o, t]) => { R(p.wall, cx + o, cy + 8 - t - 3, 6, t + 3); for (let i = 0; i < 4; i++) R(p.roof, cx + o + i - 1 + 0, cy + 4 - t - i, 8 - i * 2, 1); R(p.win, cx + o + 2, cy + 9 - t, 2, 3); }); R(p.win, cx + 10, cy + 3, 4, 5); for (let i = 0; i < 24; i += 4) R(p.wall, cx + i, cy - 10, 2, 2);
+  for (let x = 0; x < w; x++) { const m = 2 + Math.sin(x * .06 + 1) * 2; R(p.near, x, gy - m, 1, m + 1); }
+  /* 村と木 */
+  const house = (x, s) => { R(p.wall, x, gy - 6, 9 + s, 7); for (let i = 0; i < 5; i++) R(p.roof, x - 1 + i, gy - 7 - i, 11 + s - i * 2, 1); R(p.win, x + 2, gy - 4, 2, 2); R(p.dark, x + 6, gy - 4, 2, 5); };
+  [.31, .35, .4].forEach((k, i) => house(Math.round(w * k), i));
+  const tree = (x, s) => { R('#5c4438', x + 2, gy - 4, 2, 5); R(p.dark, x, gy - 9 - s, 6, 6 + s); R(p.dark, x + 1, gy - 11 - s, 4, 2); R(p.near, x + 1, gy - 9 - s, 2, 2); };
+  for (let i = 0; i < w / 15; i++) { const x = Math.round(hash(i, 8, 2) * w); if (Math.abs(x - ex) > 16 && !(x > ex && x < ex + 100) && !(x > w * .12 && x < w * .46)) tree(x, i % 4); }
+  /* 草原・道・入口 */
+  R(p.grass, 0, gy, w, 10); for (let i = 0; i < w / 3; i++) R(hash(i, 9, 1) < .6 ? p.near : '#d8c468', hash(i, 6, 6) * w, gy + 1 + hash(i, 7, 7) * 7, 2, 1); R('#a08c68', 0, gy + 3, w, 3); for (let i = 0; i < w / 6; i++) R('#8a7658', hash(i, 3, 9) * w, gy + 3 + (i % 3), 3, 1);
+  R('#6a625e', ex - 12, gy - 8, 24, 17); R('#6a625e', ex - 9, gy - 11, 18, 4); R('#8a827a', ex - 9, gy - 11, 10, 2); R('#8a827a', ex - 12, gy - 7, 3, 6); R('#2a2029', ex - 7, gy - 5, 14, 14); R('#2a2029', ex - 5, gy - 7, 10, 3);
+  /* 「おひるね中」の立て札 */
+  R('#6b4a34', ex - 21, gy - 3, 2, 7); R('#b48854', ex - 26, gy - 9, 12, 7); R('#5c4030', ex - 24, gy - 7, 3, 1); R('#5c4030', ex - 22, gy - 6, 1, 1); R('#5c4030', ex - 23, gy - 5, 3, 1); R('#5c4030', ex - 18, gy - 7, 2, 1); R('#5c4030', ex - 18, gy - 5, 2, 1);
+}
+function drawSky(g) {
+  const tone = skyTone(), key = tone + TW; if (key !== skyKey) { skyKey = key; skyCv.width = TW * 16; skyCv.height = SKY / 2; paintSky(skyCv.getContext('2d'), TW * 16, SKY / 2, tone, ENT.x * 16 + 8); }
+  g.drawImage(skyCv, 0, -SKY, TW * TS, SKY); const W = TW * TS; g.fillStyle = SKYS[tone].cloud;
+  for (let i = 0; i < TW / 9; i++) { const x = ((hash(i, 1, 7) * W + anim * (2 + i % 3)) % (W + 80)) - 60, y = -SKY + 8 + hash(i, 2, 7) * 26; g.fillRect(Math.round(x), y, 44, 6); g.fillRect(Math.round(x) + 8, y - 4, 24, 4); }
+  /* 勇者たちの野営地：準備中は次の襲撃、襲撃中はまだ入っていない人が並ぶ */
+  const cx = ENT.x * TS + 78; g.drawImage(sprite('tent'), cx + 6, -52, 40, 40); const wait = S.phase === 'prep' && S.plan ? S.plan.flatMap(p => p.m) : S.pend.map(p => p.sp); if (wait.length) { g.fillStyle = '#7c5838'; g.fillRect(cx - 14, -13, 14, 3); g.fillStyle = '#e89a4c'; g.fillRect(cx - 11, -20 - Math.sin(anim * 2), 8, 8); g.fillStyle = '#f4d880'; g.fillRect(cx - 9, -16, 4, 4); }
+  wait.slice(0, 14).forEach((sp, i) => g.drawImage(sprite(HEROES[sp].spr), cx + 48 + i * 22, -41 + (i % 2) * 7 + (S.phase === 'raid' ? Math.sin(anim * 5 + i) : 0), 30, 30));
+}
+/* ---------- 地面 ---------- */
+const flo = (x, y) => isFloor(x, y) ? 1 : 0;
+function drawBase() { // 変わったマスだけ描き直す
+  for (let y = 0; y < TH; y++) for (let x = 0; x < TW; x++) { const i = y * TW + x, t = S.tiles[i], k = t.t + t.z * 8 + t.n * 64 + t.fl * 1024 + (flo(x, y - 1) + flo(x, y + 1) * 2 + flo(x - 1, y) * 4 + flo(x + 1, y) * 8) * 4096 + (t.rf || 0) * 65536; if (tkeys[i] !== k) { tkeys[i] = k; drawTile(x, y, t); } }
+}
+function drawTile(x, y, t) {
+  const px = x * 16, py = y * 16, R = (c, a, b, w, h) => { bg.fillStyle = c; bg.fillRect(a, b, w, h); };
+  if (t.t === T.FLOOR) {
+    const c = t.fl === 1 ? ['#315a72', '#3d6d86', '#28495f'] : t.fl === 2 ? ['#a04a2c', '#c86c34', '#803828'] : ['#2a2029', '#33272f', '#241b24']; R(c[0], px, py, 16, 16);
+    for (let i = 0; i < 6; i++) R(c[1 + (i & 1)], px + Math.floor(hash(x, y, i) * (t.fl ? 12 : 14)), py + Math.floor(hash(x, y, i + 9) * 15), t.fl ? 4 : 2, 1); if (y > 0 && !flo(x, y - 1)) R('#150f19', px, py, 16, 3);
+  } else if (t.t === T.WATER || t.t === T.LAVA) {
+    const c = t.t === T.WATER ? ['#2e6a8c', '#5aa4c0', '#234f70'] : ['#c4582c', '#f0a448', '#96402a']; R(c[0], px, py, 16, 16); for (let i = 0; i < 7; i++) R(c[1 + (i & 1)], px + Math.floor(hash(x, y, i) * 11), py + Math.floor(hash(x, y, i + 9) * 15), 5, 1);
+  } else {
+    const c = t.t === T.ROCK ? ['#3a343f', '#2e2933', '#4b444f'] : ZCOL[t.z]; R(c[0], px, py, 16, 16);
+    for (let i = 0; i < 9; i++) R(c[1 + (i & 1)], px + Math.floor(hash(x, y, i) * 13), py + Math.floor(hash(x, y, i + 9) * 14), 2 + (i % 3 === 0), 1 + (i % 2));
+    if (t.t === T.DIRT) for (let i = 0; i < Math.ceil(t.n * .8); i++) { const a = px + 1 + Math.floor(hash(x, y, i + 30) * 13), b = py + 1 + Math.floor(hash(x, y, i + 50) * 13); R(t.n >= 7 ? '#e0c860' : '#8fb04c', a, b, 2, 2); R(t.n >= 7 ? '#a8863c' : '#5f8038', a, b + 1, 1, 1); }
+    if (flo(x, y + 1)) { R(c[2], px, py + 11, 16, 1); R(c[1], px, py + 12, 16, 4); } if (flo(x - 1, y)) R(c[2], px, py, 1, 16); if (flo(x + 1, y)) R(c[2], px + 15, py, 1, 16); if (flo(x, y - 1)) R(c[2], px, py, 16, 1);
+    if (t.rf) { const m = t.rf > 1 ? ['#8a8c98', '#c4c8d0', '#5a5c68'] : ['#94704c', '#c09868', '#64482f']; R(m[2], px, py, 16, 16); for (let j = 0; j < 4; j++) for (let i = -1; i < 2; i++) { const a = Math.max(0, i * 8 + (j % 2) * 4), b = Math.min(16, i * 8 + (j % 2) * 4 + 7); if (b > a) { R(m[0], px + a, py + j * 4, b - a, 3); R(m[1], px + a, py + j * 4, b - a, 1); } } }
+    if (y === 0) for (let i = 0; i < 6; i++) R('#5c4a40', px + i * 3, py, 2, 1 + Math.floor(hash(x, i, 4) * 5)); // 草の根
+  }
+}
+function drawUnit(u) {
+  const big = u.sp === 'densetsu' || u.sp === 'chitei' || u.sp === 'yoru' ? 1.4 : 1, sz = 32 * big, off = ((u.id * 7) % 9 - 4) * 1.3; let x = u.x * TS + 16 + off, y = u.y * TS + 30 + ((u.id * 5) % 7 - 3);
+  const mv = u.x !== u.tx || u.y !== u.ty, bob = Math.sin(anim * (mv ? 11 : 3) + u.id) * (mv ? 2 : 1); if (u.lunge > 0) { u.lunge -= 1 / 60; y -= 3; }
+  const g = cx2; g.fillStyle = 'rgba(10,6,14,.35)'; g.beginPath(); g.ellipse(x, y, 11 * big, 3.5, 0, 0, 7); g.fill();
+  g.save(); g.translate(x, y - (mv ? Math.abs(bob) : 0)); if (u.face < 0) g.scale(-1, 1); g.scale(1, mv ? 1 : 1 + bob * .02); if (u.hit > 0) g.globalAlpha = .65; g.drawImage(sprite(unitSpr(u)), -sz / 2, -sz, sz, sz); g.restore();
+  const m = stat(u).hp, r = clamp(u.hp / m, 0, 1), top = y - sz - 4; if (r < .99 || u.kind === 'hero') { g.fillStyle = '#150f19'; g.fillRect(x - 13, top, 26, 5); g.fillStyle = u.side === 'h' ? '#e07a5c' : '#8fc45a'; g.fillRect(x - 12, top + 1, 24 * r, 3); }
+  if (u.kind === 'thrall') { g.strokeStyle = '#b48ad0'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, 14, 5, 0, 0, 7); g.stroke(); }
+  if (u.fav) { g.fillStyle = '#e8b84c'; g.fillRect(x - 3, top - 7, 6, 4); g.fillRect(x - 1, top - 9, 2, 8); }
+  if (u.cast > 0) { g.fillStyle = '#150f19'; g.fillRect(x - 16, top - 8, 32, 6); g.fillStyle = '#90d0c8'; g.fillRect(x - 15, top - 7, 30 * Math.min(1, u.cast / 3), 4); }
+  const s = []; if (u.st.poison) s.push('#a070c0'); if (u.st.slow) s.push('#68b8c8'); if (u.st.stun) s.push('#f0e0a0'); s.forEach((c, i) => { g.fillStyle = c; g.fillRect(x + 14, top + 6 + i * 6, 4, 4); });
+  if (u.id === S.maou.carry) g.drawImage(sprite('maou', Prof.look), x - 16, y - 52, 32, 32);
+}
+let bubs = [];
+function bubbleDraw(x, y, tx) {
+  const g = cx2, f = Math.max(13, 11.5 / cam.z), h = f * 1.5; g.font = f + 'px "DotGothic16","BIZ UDGothic","MS Gothic",monospace'; const w = g.measureText(tx).width + f; x = clamp(x, w / 2 + 3, TW * TS - w / 2 - 3); y = Math.max(y, h + 6 - SKY); while (bubs.some(b => Math.abs(b.y - y) < h + 6 && Math.abs(b.x - x) < (b.w + w) / 2)) y += h + 6; bubs.push({ x, y, w });
+  g.fillStyle = '#1d1626'; g.fillRect(x - w / 2 - 2, y - h - 2, w + 4, h + 4); g.fillStyle = '#f4ecd8'; g.fillRect(x - w / 2, y - h, w, h); g.fillRect(x - 3, y, 6, 4); g.fillStyle = '#2b2028'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(tx, x, y - h / 2 + 1);
+}
+function render(dt) {
+  if (!S || !cam.w) return; if (cam.fresh) resize(); anim += dt; if (--mapT <= 0) { mapT = 8; drawBase(); }
+  const g = cx2, k = cam.z * cam.d; g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = '#1b1420'; g.fillRect(0, 0, cv.width, cv.height); g.setTransform(k, 0, 0, k, cv.width / 2 - cam.x * k, cv.height / 2 - cam.y * k); g.imageSmoothingEnabled = false; g.textBaseline = 'middle';
+  drawSky(g); g.drawImage(base, 0, 0, TW * TS, TH * TS);
+  const vx = cam.w / cam.z / 2 + 48, vy = cam.h / cam.z / 2 + 60, seen = (x, y) => Math.abs(x - cam.x) < vx && Math.abs(y - cam.y) < vy; // 画面の外は描かない
+  for (let i = 0; i < S.tiles.length; i++) { const f = S.tiles[i].fac; if (!f) continue; const x = (i % TW) * TS, y = ((i / TW) | 0) * TS; if (!seen(x, y)) continue; g.globalAlpha = f.cd > 0 && !f.broken ? .6 : 1; g.drawImage(sprite(f.broken ? 'rubble' : f.k), x, y, 32, 32); g.globalAlpha = 1;
+    const mx = facMax(f.k); if (!f.broken && f.hp < mx) { g.fillStyle = '#150f19'; g.fillRect(x + 4, y + 28, 24, 4); g.fillStyle = '#d8b860'; g.fillRect(x + 5, y + 29, 22 * f.hp / mx, 2); } }
+  let n = 0; for (let i = 0; i < S.tiles.length && n < S.caps.length; i++) { const f = S.tiles[i].fac; if (f && !f.broken && f.k === 'prison') for (let j = 0; j < 2 && n < S.caps.length; j++) g.drawImage(sprite(HEROES[S.caps[n++].sp].spr), (i % TW) * TS + 6 + j * 9, ((i / TW) | 0) * TS + 11, 16, 16); }
+  /* 魔王と寝床 */
+  const m = S.maou, mx = m.x * TS, my = m.y * TS; g.fillStyle = '#5a3c50'; g.fillRect(mx + 1, my + 18, 30, 13); g.fillStyle = '#8a5c70'; g.fillRect(mx + 1, my + 18, 30, 3); g.fillStyle = '#e8dcc4'; g.fillRect(mx + 3, my + 14, 9, 6);
+  if (!m.carry) { g.drawImage(sprite('maou', Prof.look), mx, my - 5 + Math.sin(anim * 1.6), 32, 32); if (S.phase === 'prep') { g.fillStyle = '#e8dcc4'; g.font = '13px monospace'; const k = (anim * .5) % 1; g.globalAlpha = 1 - k; g.fillText('z', mx + 28 + k * 5, my - 2 - k * 12); g.globalAlpha = 1; } }
+  const us = S.units.filter(u => seen(u.x * TS, u.y * TS)).sort((a, b) => a.y - b.y); us.forEach(drawUnit);
+  for (const f of FX) drawFx(f, dt); for (let i = FX.length; i--;) if (FX[i].t > 1.1) FX.splice(i, 1);
+  bubs = []; us.forEach(u => { if (u.sayT > 0 && bubs.length < 2) bubbleDraw(u.x * TS + 16, u.y * TS - 8, u.say); });
+  UI.overlay(g); drawMini(g);
+}
+/* 小さな全体図：拡大しているときだけ出る。押すとそこへ動く */
+const mini = { on: 0 };
+function drawMini(g) {
+  mini.on = cam.z > cam.fit * 1.12; if (!mini.on) return; const s = Math.min(3, Math.max(1.6, cam.w * .2 / TW)), w = TW * s, h = TH * s, x = cam.w - w - 8, y = 8; Object.assign(mini, { x, y, w, h, s }); g.setTransform(cam.d, 0, 0, cam.d, 0, 0);
+  g.fillStyle = '#5b4648'; g.fillRect(x - 2, y - 2, w + 4, h + 4); g.drawImage(base, x, y, w, h); const dot = (c, a, b, r) => { g.fillStyle = c; g.fillRect(x + (a + .5) * s - r / 2, y + (b + .5) * s - r / 2, r, r); };
+  for (const u of S.units) dot(u.side === 'h' ? '#ff9070' : '#a8dc70', u.x, u.y, u.side === 'h' ? 4 : 2); const c = S.maou.carry && S.units.find(u => u.id === S.maou.carry); dot('#d8a0f0', c ? c.x : S.maou.x, c ? c.y : S.maou.y, 5);
+  g.strokeStyle = '#f1e9d6'; g.lineWidth = 1; const vw = cam.w / cam.z / TS * s, vh = cam.h / cam.z / TS * s, vx = x + cam.x / TS * s - vw / 2, vy = y + cam.y / TS * s - vh / 2; g.save(); g.beginPath(); g.rect(x - 1, y - 1, w + 2, h + 2); g.clip(); g.strokeRect(vx, vy, vw, vh); g.restore();
+}
+const FXD = { num: .8, dig: .4, egg: 1.1, soul: 1.1, puff: .5, break: .6, heart: .9, heal: .7, evo: 1, capture: .8, steam: .9, slash: .18, shot: .25 };
+function drawFx(f, dt) {
+  f.t += dt; const g = cx2, d = FXD[f.k] || .5, p = f.t / d; if (p >= 1) { f.t = 9; return; } const x = f.x * TS + 16, y = f.y * TS + 12; g.globalAlpha = Math.min(1, 2 - p * 2);
+  const dots = (c, n, r, up = 0) => { g.fillStyle = c; for (let i = 0; i < n; i++) { const a = i / n * 6.28; g.fillRect(x + Math.cos(a) * r * p - 2, y + Math.sin(a) * r * p - 2 - up * p, 4, 4); } };
+  if (f.k === 'num' || f.k === 'soul') { g.font = Math.max(15, 12 / cam.z) + 'px "BIZ UDGothic","MS Gothic",monospace'; g.textAlign = 'center'; const s = f.k === 'soul' ? '養分+' + f.v : f.v, yy = y - 10 - p * 16; g.fillStyle = '#1d1626'; g.fillText(s, x + 1, yy + 1); g.fillStyle = f.k === 'soul' ? '#b8dc70' : f.side === 'h' ? '#f8ecc8' : '#f0a080'; g.fillText(s, x, yy); }
+  else if (f.k === 'egg') g.drawImage(sprite(f.sp), x - 16, y - 16 - p * 24, 32, 32); else if (f.k === 'dig') dots('#8a6a58', 5, 16); else if (f.k === 'break') dots('#a89c94', 8, 22); else if (f.k === 'heart') dots('#e8a0b0', 3, 8, 18); else if (f.k === 'heal') dots('#a8dc90', 4, 12, 12); else if (f.k === 'evo') dots('#e8cc80', 10, 28); else if (f.k === 'capture') dots('#c89848', 10, 24); else if (f.k === 'steam') dots('#d8d4e0', 12, 50); else if (f.k === 'puff') dots('#c4b8b0', 6, 16);
+  else if (f.k === 'slash') { g.strokeStyle = '#f0e8d0'; g.lineWidth = 2; g.beginPath(); g.arc(f.x2 * TS + 16, f.y2 * TS + 14, 10, p * 3, p * 3 + 1.8); g.stroke(); }
+  else if (f.k === 'shot') { g.fillStyle = f.side === 'h' ? '#f0c878' : '#a8d8c0'; g.fillRect((f.x + (f.x2 - f.x) * p) * TS + 13, (f.y + (f.y2 - f.y) * p) * TS + 11, 6, 6); }
+  g.globalAlpha = 1;
+}
+</script>
+<script>
+'use strict';
+/* 右側のパネル。1画面に収まるよう、一覧はアイコンの升目＋選んだものの説明で見せる */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const TOOLS = [['look', '見る', 'eye'], ['dig', '掘る', 'pick'], ['place', '置く', 'koke'], ['build', '作る', 'spike'], ['repair', '直す', 'mend'], ['throne', '寝床', 'bed'], ['breed', '融合', 'altar'], ['prison', '牢屋', 'prison'], ['trump', '切り札', 'flag'], ['skill', '能力', 'maou']];
+const UI = {
+  tool: 'dig', speed: 1, paused: false, modal: false, battle: null, sel: null, stockSel: 0, fac: 'spike', trump: 'flag', fix: 'clear', skill: 'dig1', cap: 0, birth: 'koke', placeTab: 'stock', facTab: '罠', prev: 'place', br: [], page: {}, hover: null, down: false, html: {}, lines: [], lineT: 0, small: false, diff: 'normal',
+  set(id, h) { if (this.html[id] === h) return; this.html[id] = h; $(id).innerHTML = h; },
+  running() { return !!S && !$('game').hidden && !this.modal && !this.battle; },
+  /* マップの上に重ねる目印 */
+  overlay(g) {
+    const box = (x, y, c, w = 2) => { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(x * TS + 1, y * TS + 1, TS - 2, TS - 2); }, k = this.tool;
+    if (S.phase === 'prep' && ['dig', 'build', 'throne', 'repair', 'place'].includes(k)) { const r = heroRoute(); r.forEach((p, i) => { if (i % 2) return; g.fillStyle = p.wall ? '#e88a70' : '#e8d8a8'; g.globalAlpha = .75; g.fillRect(p.x * TS + 11, p.y * TS + 13, 4, 6); g.fillRect(p.x * TS + 18, p.y * TS + 17, 4, 6); }); g.globalAlpha = 1; }
+    if (k === 'build' && FAC[this.fac].deco) { for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (inRoom(S.maou.x + i, S.maou.y + j)) { g.globalAlpha = .28; g.fillStyle = '#e8b84c'; g.fillRect((S.maou.x + i) * TS, (S.maou.y + j) * TS, TS, TS); } g.globalAlpha = 1; }
+    if (k === 'breed') for (const u of S.units) if (this.br.includes(u.id)) box(u.x, u.y, '#e8b84c', 3);
+    if (k === 'throne' && S.phase === 'prep') box(S.maou.x, S.maou.y, '#e8b84c', 3);
+    if (k === 'repair') { rubbles().forEach(r => box(r.x, r.y, '#e8b84c', 3)); holes().forEach(r => box(r.x, r.y, '#e88a70', 3)); }
+    if (S.flag) { const f = S.flag; g.drawImage(sprite('flag'), f.x * TS, f.y * TS - 14, 32, 32); g.strokeStyle = '#e8c458'; g.lineWidth = 2; g.beginPath(); g.ellipse(f.x * TS + 16, f.y * TS + 22, 15, 7, 0, 0, 6.28 * f.t / FLAG_T); g.stroke(); }
+    if (this.sel) { const u = this.sel.unit; box(u ? u.x : this.sel.x, u ? u.y : this.sel.y, '#e8b84c'); }
+    const h = this.hover; if (!h || !inB(h.x, h.y)) return; const { x, y } = h, fl = isFloor(x, y); let ok = fl, spr = '';
+    if (k === 'look') ok = true; if (k === 'dig') ok = !digErr(x, y); if (k === 'build') { spr = this.fac; if (spr === 'wall') ok = tile(x, y).t === T.DIRT && (tile(x, y).rf || 0) < 2; else if (FAC[spr].deco) ok = inRoom(x, y); } if (k === 'breed') ok = true; if (k === 'trump') spr = this.trump; if (k === 'place') { const s = S.stock.find(u => u.id === this.stockSel); spr = s ? unitSpr(s) : ''; } if (k === 'throne') spr = 'maou';
+    if (k === 'repair') { const t = tile(x, y); ok = { fill: fl && !t.fac, scoop: !!t.fl || t.t === T.WATER || t.t === T.LAVA, w: fl && !t.fl, l: fl && !t.fl }[this.fix] ?? isRubble(t); }
+    box(x, y, ok ? '#fff6dc' : '#a8645a', 3); if (spr && ok) { g.globalAlpha = .55; g.drawImage(sprite(spr), x * TS, y * TS - 2, 32, 32); g.globalAlpha = 1; }
+  },
+};
+const btn = (a, v, tx, cls = '', dis = false, more = '') => `<button data-a="${a}" data-v="${v}" class="${cls}" ${dis ? 'disabled' : ''} ${more}>${tx}</button>`;
+const ti = (a, v, spr, sub, on, dis, name) => btn(a, v, `${spriteImg(spr, UI.small ? 24 : 32)}<span class="cost">${sub}</span>`, on ? 'on' : '', dis, `aria-label="${esc(name)}" title="${esc(name)}"`);
+const head = (t, r = '') => UI.small && !r ? '' : `<div class="head"><h2>${t}</h2>${r}</div>`;
+/* ページ送り。スクロールの代わりに使う */
+function paged(key, list, per, f) { const n = Math.max(1, Math.ceil(list.length / per)), p = UI.page[key] = clamp(UI.page[key] || 0, 0, n - 1); return `<div class="tiles">${list.slice(p * per, p * per + per).map(f).join('')}</div>` + (n > 1 ? `<div class="pg">${btn('page', key + ':-1', '前へ', '', p === 0)}<span>${p + 1}/${n}</span>${btn('page', key + ':1', '次へ', '', p === n - 1)}</div>` : ''); }
+const unitSub = u => { const s = stat(u); return `Lv${u.lv}　HP${Math.ceil(u.hp)}/${s.hp}　攻${Math.round(s.atk)}　守${Math.round(s.def)}${u.q ? `　素質+${u.q}` : ''}`; };
+const FOODN = { soil: '土の養分', bug: '苔・水藻・茸の魔物', meat: '小さな魔物', none: '食べなくても平気' };
+const who = (spr, a, b) => `<div class="who">${spriteImg(spr, UI.small ? 40 : 56)}<div><div>${a}</div><small>${b}</small></div></div>`;
+const teams = () => S.plan && S.phase === 'prep' ? `<h3>つぎに来る勇者</h3>` + S.plan.map(p => `<div class="card team">${p.legend ? '伝説' : 'Lv' + p.lv} ${p.m.map(c => spriteImg(HEROES[c].spr, UI.small ? 24 : 32)).join('')}</div>`).join('') : '';
+/* 生態系のようす */
+function eco() {
+  const m = fieldMons(), n = k => m.filter(u => SPECIES[u.sp].food === k).length, a = n('soil'), b = n('bug'), c = n('meat'), hungry = m.filter(u => u.food < 25 && SPECIES[u.sp].food !== 'none').length;
+  const tip = !m.length ? '土を掘って、魔物をふやそう。' : a < (b + c) * 1.2 ? '食べる側が多め。苔や茸をふやそう。' : a > 25 && b + c < a / 8 ? '苔や茸がたっぷり。虫や牙を入れる好機。' : hungry > m.length / 3 ? '空腹の子が多い。エサ場がおすすめ。' : m.length > 60 ? 'にぎやかさがうわさになり、大きな遠征隊が来やすい。' : 'ちょうどいいつり合い。';
+  return `<div class="card"><h3>生態系　${m.length}匹</h3><div class="team">${spriteImg('koke', 24)}${a} ${spriteImg('homushi', 24)}${b} ${spriteImg('tokage', 24)}${c} 他${n('none')}</div><small>${tip}</small></div>`;
+}
+const findMon = id => S.stock.find(u => u.id === id) || S.units.find(u => u.id === id);
+const sortStock = () => S.stock.slice().sort((a, b) => (b.kind === 'thrall') - (a.kind === 'thrall') || b.lv - a.lv || unitDef(b).hp - unitDef(a).hp);
+const PANELS = {
+  look() {
+    const s = UI.sel; if (!s) return head('見る') + `<p class="note">魔物・勇者・施設・土を押すと、くわしく見られます。重なっているときは、同じ場所をもう一度押すと切りかわります。</p>` + eco() + teams();
+    const back = btn('unsel', '', '閉じる');
+    if (s.unit) {
+      const u = s.unit, d = unitDef(u); if (!S.units.includes(u)) { UI.sel = null; return PANELS.look(); }
+      let h = head(esc(unitName(u)), back) + `<div class="card det">${who(unitSpr(u), (u.name ? d.n + '　' : '') + `Lv${u.lv}`, unitSub(u))}<p class="note">${d.d}</p>`;
+      if (u.pers) h += `<p>${PERS[u.pers].n}<br><small>${PERS[u.pers].d}</small></p>`;
+      if (u.kind === 'mon') h += `<p>経験 ${Math.floor(u.xp)}/${xpNeed(u.lv)}${d.food === 'none' ? '' : `　おなか${Math.round(u.food)}%`}<br><small>食べ物：${FOODN[d.food]}</small></p></div><div class="acts">${btn('feed', '', '栄養(養分5)')}${btn('fav', '', u.fav ? 'お気に入り解除' : 'お気に入り')}${btn('rename', '', '名前')}${btn('recall', '', '手持ちへ', '', S.phase === 'raid')}${btn('move', '', '置き直す', '', S.phase === 'raid')}${btn('tobreed', u.id, '融合に使う', '', u.lv < 2)}</div>`;
+      else h += '</div>' + (u.kind === 'thrall' ? `<div class="acts">${btn('recall', '', '手持ちへ', 'w', S.phase === 'raid')}</div>` : ''); return h;
+    }
+    const t = tile(s.x, s.y); if (t.fac) { const k = t.fac.k, f = FAC[k], br = t.fac.broken; return head(f.n + (br ? 'のがれき' : ''), back) + `<div class="card det">${who(br ? 'rubble' : k, br ? 'こわれている' : `丈夫さ ${Math.ceil(t.fac.hp)}/${facMax(k)}`, br ? '作り直すまで使えない' : f.d)}</div><div class="acts">${br || t.fac.hp < facMax(k) ? btn('rebuild', '', `${br ? '作り直す' : '修理'}(養分${rebuildCost(k)})`, 'main w', S.phase === 'raid') : ''}${btn('clearfac', '', `片付ける(養分+${br ? scrap(k) : Math.floor(f.cost * .5)})`, 'w', S.phase === 'raid' && !br)}</div>`; }
+    return head(t.t === T.FLOOR ? '通路' : t.t === T.ROCK ? '岩' : t.t === T.WATER ? '水脈' : t.t === T.LAVA ? '溶岩' : ZONES[t.z], back) + `<div class="card">${t.t === T.DIRT ? `養分 ${t.n}/9<p class="note">養分が多いほど、掘ったときに魔物が生まれやすい。勇者の倒れた場所も豊かになる。</p>` : t.hole ? '勇者に掘られた穴。「直す」で元の壁に戻せる。' : t.fl === 1 ? '水びたし。勇者の足が遅くなり、水の魔物は元気になる。' : t.fl === 2 ? '溶岩の道。勇者はやけどし、火の魔物は元気になる。' : t.t === T.WATER || t.t === T.LAVA ? 'となりを掘ると、通路へ流れこむ。水と溶岩がぶつかると熱い湯気が出る。' : t.t === T.ROCK ? '能力「岩くだき」で掘れるようになる。' : '魔物や施設を置ける。'}</div>`;
+  },
+  dig() { return head('掘る') + `<p>通路のとなりの土を押す。そのままなぞると続けて掘れます。</p>${UI.small && S.plan && S.plan.length > 2 ? '' : '<p class="note">緑のつぶ＝養分、金色＝とても豊か。湿った土は水、熱い土は火、胞子の土は茸、石まじりは岩の魔物が生まれやすい。</p>'}<p>手持ち ${S.stock.length}/${STOCK_CAP}</p>` + teams(); },
+  repair() {
+    const r = rubbles().length, h = holes().length, raid = S.phase === 'raid', m = (k, n, d) => btn('fix', k, `${n}<br><small>${d}</small>`, UI.fix === k ? 'on' : '');
+    return head('直す', `<small>水${S.jar.w}　溶岩${S.jar.l}</small>`) + `<div class="acts" style="grid-template-columns:repeat(3,1fr)">${m('clear', '片付け', '無料')}${m('fix', '作り直し', '6割の費用')}${m('fill', '埋める', `養分${FILL}`)}${m('scoop', 'くむ', '水と溶岩')}${m('w', '水を流す', `残り${S.jar.w}`)}${m('l', '溶岩流す', `残り${S.jar.l}`)}</div><p class="note">${{ clear: 'がれきを押すか、なぞると片付きます。襲撃中でもできます。', fix: 'がれきを押すと、元の施設に作り直します。', fill: '通路を押すか、なぞると土に戻ります。勇者に掘られた穴は養分1で元の壁に。', scoop: '水脈や溶岩、通路に流れた分を押すと、つぼにくみます。', w: '通路に水を流します。勇者は遅く、水の魔物は元気に。', l: '通路に溶岩を流します。勇者はやけど、火の魔物は元気に。' }[UI.fix]}</p>
+    <p>がれき ${r}　<span style="color:var(--red)">掘られた穴 ${h}</span></p><div class="acts">${btn('all', 'both', `全部直す(養分${repairCost('both')})`, 'main w', raid || !(r + h))}${btn('all', 'rubble', '片付けだけ<br><small>無料</small>', '', !r)}${btn('all', 'hole', `穴だけ<br><small>養分${repairCost('hole')}</small>`, '', raid || !h)}</div>`;
+  },
+  place() {
+    const list = sortStock(); if (!S.stock.some(u => u.id === UI.stockSel)) UI.stockSel = list[0] ? list[0].id : 0; const tab = UI.placeTab, per = UI.small ? 10 : 15;
+    let h = head('置く', `<div class="row">${btn('ptab', 'stock', `手持ち${S.stock.length}`, tab === 'stock' ? 'on' : '')}${btn('ptab', 'birth', '生む', tab === 'birth' ? 'on' : '')}</div>`);
+    if (canFree()) h += `<div class="acts">${btn('free', '', 'コケダマを無料で呼ぶ', 'main w')}</div>`;
+    if (tab === 'birth') { const l = BASE_BIRTH.filter(k => Prof.mon[k]); if (!l.includes(UI.birth)) UI.birth = l[0]; const s = SPECIES[UI.birth]; return h + `<div class="tiles">${l.map(k => ti('bsel', k, k, SPECIES[k].cost, UI.birth === k, false, SPECIES[k].n)).join('')}</div><div class="card det">${who(UI.birth, s.n, `HP${s.hp}　攻${s.atk}　守${s.def}`)}<p class="note">${s.d}<br>食べ物：${FOODN[s.food]}</p></div><div class="acts">${btn('birth', UI.birth, `生む(養分${s.cost})`, 'main w', S.nut < s.cost)}</div><p class="note">土から出会った種類が、ここに増えます。</p>`; }
+    if (!list.length) return h + '<div class="card">手持ちがいません。「生む」で増やすか、「見る」でダンジョンの魔物を手持ちに戻せます。土から生まれた魔物は、その場で暮らし始めます。</div>';
+    const u = S.stock.find(u => u.id === UI.stockSel); return h + paged('stock', list, per, u => ti('stock', u.id, unitSpr(u), 'Lv' + u.lv, u.id === UI.stockSel, false, unitName(u))) + `<div class="card det">${who(unitSpr(u), esc(unitName(u)) + (u.kind === 'thrall' ? '(洗脳)' : ''), unitSub(u))}${UI.small ? '' : `<p class="note">${unitDef(u).d}</p>`}</div><div class="acts">${u.kind === 'mon' ? btn('feedstock', '', '栄養(養分5)') + btn('renamestock', '', '名前') + btn('tobreed', u.id, '融合に使う', '', u.lv < 2) : ''}${btn('placeall', '', 'まとめて置く')}</div>${UI.small ? '' : '<p class="note">通路を押すと置けます。手持ちの間も少しずつ育ちます。</p>'}`;
+  },
+  build() { const tab = UI.facTab, l = Object.keys(FAC).filter(k => FAC[k].g === tab && facUnlocked(k) && (!FAC[k].relic || S.relic[FAC[k].relic])); if (!l.includes(UI.fac)) UI.fac = l[0] || 'spike'; const f = FAC[UI.fac]; if (!l.length) return head('作る') + facTabs() + `<div class="card">${UI.facTab === '家宝' ? '勇者を撃退したごほうびなどで手に入ります。寝床の部屋に飾ると効きます。' : '章が進むと作れるようになります。'}</div>`; return head('作る') + facTabs() + `<div class="tiles">${l.map(k => ti('fac', k, k, FAC[k].relic ? (relic(FAC[k].relic) ? '済' : '家宝') : FAC[k].cost, UI.fac === k, false, FAC[k].n)).join('')}</div><div class="card det">${who(UI.fac, f.n, f.relic ? (relic(f.relic) ? '飾ってある(効果中)' : 'まだ飾っていない') : f.deco ? `養分${f.cost}　見た目だけの飾り` : UI.fac === 'wall' ? '養分3、重ねると5' : `養分${f.cost}　丈夫さ${facMax(UI.fac)}`)}<p>${f.d}</p></div>${{ prison: btn('tool', 'prison', '牢屋のようすを見る'), altar: btn('tool', 'breed', '融合の画面へ') }[UI.fac] || ''}<p class="note">${f.deco ? '寝床の部屋(色のついた場所)を押すと置けます。片付けると養分は全部戻ります。' : UI.fac === 'wall' ? '土の壁を押すか、なぞると固めます。' : '通路を押すと作れます。がれきの上にも作れます。'}</p>`; },
+  breed() {
+    UI.br = UI.br.filter(findMon); const [a, b] = UI.br.map(findMon), l = S.stock.concat(S.phase === 'raid' ? [] : S.units).filter(u => u.kind === 'mon' && u.lv >= 2).sort((a, b) => b.lv - a.lv || unitDef(b).hp - unitDef(a).hp); let h = head('融合', `<div class="row">${btn('auto', '', 'おまかせ')}${btn('codex', 'recipe', 'ヒント')}</div>`);
+    if (!hasAltar()) h += `<div class="card">融合の祭壇が必要です。</div><div class="acts">${btn('go', 'build:altar', '祭壇を作る', 'main w')}</div>`; if (!l.length) return h + '<div class="card">レベル2以上の魔物がいません。時間がたつか、栄養をあげると育ちます。</div>';
+    h += paged('br', l, UI.small ? 10 : 15, u => btn('brsel', u.id, `${spriteImg(u.sp, UI.small ? 24 : 32)}<span class="cost">Lv${u.lv}</span>${S.stock.includes(u) ? '' : '<span class="q">外</span>'}`, UI.br.includes(u.id) ? 'on' : '', false, `aria-label="${esc(unitName(u))}" title="${esc(unitName(u))}"`));
+    if (a && b) { const r = breedResult(a, b), known = r.recipe < 0 || Prof.recipe[r.sp]; h += `<div class="card team">${spriteImg(a.sp, 32)}＋${spriteImg(b.sp, 32)}→${spriteImg(r.sp, 32, '', known ? '' : 'unk')}<span>${known ? SPECIES[r.sp].n : '新しい予感！'}</span></div><div class="acts">${btn('breed', '', '融合する(養分8)', 'main w', !hasAltar() || S.nut < 8)}</div>`; } else h += `<div class="card">${a ? `${esc(unitName(a))}(Lv${a.lv})と、もう1匹選ぶ` : '2匹選んでください'}</div>`;
+    return h + `<p class="note">${UI.small ? '「外」はダンジョンにいる魔物。' : '「外」はダンジョンにいる魔物。マップの魔物を押しても選べます。2匹は1匹になり、素質が受けつがれます。'}</p>`;
+  },
+  trump() { const k = UI.trump, L = ['flag', ...Object.keys(DEMONS)], d = DEMONS[k]; return head('切り札', '<small>襲撃中だけ</small>') + `<div class="tiles">${L.map(k => ti('trump', k, k, k === 'flag' ? '無料' : demonCost(k), UI.trump === k, k !== 'flag' && !demonOk(k), k === 'flag' ? '集合の旗' : DEMONS[k].n)).join('')}</div><div class="card det">${k === 'flag' ? who('flag', '集合の旗', `無料　${FLAG_T}秒間`) + `<p>立てた場所へ、近くの魔物が集まります。挟みうちや、魔王の救出に。</p>${S.flagCd > 0 ? `<p>あと${Math.ceil(S.flagCd)}秒で使える</p>` : ''}` : who(k, d.n, `魔力${demonCost(k)}　${Math.round(demonLife(k))}秒間`) + `<p>${d.d}</p>`}</div><p class="note">襲撃中に通路を押すと使えます。悪魔は、能力「悪魔」で増えます。</p>`; },
+  prison() {
+    const r = prisonRoom(); UI.cap = clamp(UI.cap, 0, Math.max(0, S.caps.length - 1)); const c = S.caps[UI.cap], i = UI.cap; let h = head(`牢屋 ${S.caps.length}/${r}`); if (!c) return h + `<div class="card">だれもいません。捕獲おりか、アミグモの網で捕まえると、ここで魔力を吸い取れます。牢屋がこわされると逃げられます。</div><div class="acts">${btn('go', 'build:prison', '牢屋を作る', r ? '' : 'main')}${btn('go', 'build:cage', 'おりを作る')}</div>`;
+    return h + paged('cap', S.caps.map((c, i) => ({ c, i })), UI.small ? 10 : 15, o => ti('cap', o.i, HEROES[o.c.sp].spr, Math.ceil(o.c.mp), o.i === UI.cap, false, o.c.name)) + `<div class="card det">${who(HEROES[c.sp].spr, esc(c.name), `${HEROES[c.sp].n} Lv${c.lv}　${PERS[c.pers].n}`)}<p>残り魔力 ${Math.ceil(c.mp)}</p></div><div class="acts">${btn('wash', i, has('cap2') ? `洗脳(魔力${washCost(c)})` : '洗脳は能力で解放', 'w', !has('cap2') || S.mana < washCost(c))}${btn('release', i, '逃がす', 'w')}</div>${has('cap2') ? '<p class="note">洗脳した勇者は「置く」から出せます。敵の僧侶や白魔法使いに解かれると、敵に戻ります。</p>' : ''}`;
+  },
+  skill() {
+    const B = ['掘る', '魔物', '罠', '悪魔', '支配', '魔王'], ks = Object.keys(SKILLS), k = UI.skill, s = SKILLS[k], own = has(k), lock = s.r && !has(s.r); let g = B.map(b => `<span>${b}</span>`).join('');
+    for (let r = 0; r < 4; r++) for (const b of B) { const q = ks.filter(k => SKILLS[k].b === b)[r], l = SKILLS[q].r && !has(SKILLS[q].r); g += btn('sksel', q, has(q) ? '済' : l ? `<small>${SKILLS[q].c}</small>` : SKILLS[q].c, (has(q) ? 'on' : '') + (q === k ? ' hint' : ''), false, `aria-label="${SKILLS[q].n}" title="${SKILLS[q].n}"`); }
+    const rel = Object.keys(S.relic).map(r => RELICS[r].n).join('、'); return head('能力', `<span style="color:var(--mana)">魔力 ${Math.floor(S.mana)}</span>`) + `<div class="tiles sk">${g}</div><div class="card det"><div>${s.n}</div><small>${s.d}</small></div><div class="acts">${btn('learn', k, own ? '習得ずみ' : lock ? `先に「${SKILLS[s.r].n}」` : `覚える(魔力${s.c})`, 'main w', own || lock || S.mana < s.c)}</div>${rel && !UI.small ? `<p class="note">家宝：${rel}(飾ると効く)</p>` : ''}`;
+  },
+  throne() { return head('寝床') + `<div class="card">${who('maou', `魔王ネムル${Prof.title ? `<br>「${ACHS[Prof.title].n}」` : ''}`, `HP ${Math.ceil(S.maou.hp)}/${maouMax()}　MP ${S.maou.mp}/${maouMp()}`)}</div><p>${S.phase === 'raid' ? '襲撃中は動かせません。' : '通路を押すと、寝床を移します。'}</p><p class="note">入口からの道のり：${sealed() ? '<span style="color:var(--red)">つながっていない！ 勇者が最短で掘って来ます。</span>' : heroRoute().length + '歩。'}勇者がたどり着くとコマンド戦闘。近くの魔物が手伝います。負けても、地上に出る前に全滅させれば奪い返せます。</p><div class="acts">${btn('go', 'build:d_rug', '部屋を飾る', 'w')}</div>`; },
+};
+const facTabs = () => `<div class="row tabs">${['罠', '施設', '仕掛け', '飾り', '家宝'].map(g => btn('factab', g, g, UI.facTab === g ? 'on' : '')).join('')}</div>`;
+/* パネルの上の切り替えボタン：いっしょに使う道具どうしを1回で行き来する */
+const GROUPS = [['dig', 'place', 'build', 'repair', 'breed'], ['place', 'breed', 'prison', 'trump', 'skill']];
+function strip() { const g = GROUPS[['prison', 'trump', 'skill'].includes(UI.tool) ? 1 : 0], name = k => TOOLS.find(t => t[0] === k)[1].replace('切り札', '切札'); return `<div class="strip">${g.map(k => btn('tool', k, name(k), UI.tool === k ? 'on' : '')).join('')}${btn('tool', UI.prev, `←${name(UI.prev)}`, 'back', false, 'title="前の道具に戻る(Q)"')}</div>`; }
+function drawPanel() { UI.set('panel', strip() + PANELS[UI.tool]()); }
+const pct = v => Math.round(clamp(v, 0, 1) * 100);
+function drawTop() {
+  const f = Math.floor, sm = UI.small, nm = S.mode === 'A' ? `${S.ch + 1}章 ${Math.min(S.wave + 1, CHAPTERS[S.ch].waves)}/${CHAPTERS[S.ch].waves}` : `エンドレス ${S.wave + 1}回目`;
+  UI.set('res', `<span>${sm ? '掘' : '掘る力'} <b>${f(S.dig)}</b></span><span style="color:#b8dc70">養分 <b>${f(S.nut)}</b></span><span style="color:var(--mana)">魔力 <b>${f(S.mana)}</b></span><span>魔物 <b>${fieldMons().length}</b>${S.mode === 'A' ? '/' + monCap() : ''}</span>`);
+  const b = S.wave > 0 ? earlyBonus() : 0;
+  if (S.phase === 'prep') UI.set('wave', `<span class="nm">${nm}</span><span>あと${Math.ceil(S.prep)}秒</span><span class="bar"><i style="width:${pct(S.prep / S.prepMax)}%"></i></span>${btn('raid', '', `迎えうつ${b ? `(+${b})` : ''}`, 'main')}`);
+  else UI.set('wave', `<span class="nm">${nm}</span><span style="color:var(--red)">残り${heroes().length + S.pend.length}人</span><span>魔王HP${Math.ceil(S.maou.hp)}</span>`);
+  UI.set('speed', btn('pause', '', UI.paused ? '再開' : '停止', UI.paused ? 'on' : '') + btn('speed', '', UI.speed + '倍', UI.speed > 1 ? 'on' : '') + btn('menu', '', sm ? '他' : 'メニュー'));
+  const hint = S.mode === 'A' && S.ch === 0 && TUT[S.tut] ? TUT[S.tut][2] : '', bad = rubbles().length + holes().length, badge = { place: S.stock.length, repair: bad, prison: S.caps.length };
+  UI.set('tools', TOOLS.map(([k, n, s]) => btn('tool', k, `${spriteImg(s, sm ? 26 : 34)}${n}${badge[k] ? `<i>${badge[k]}</i>` : ''}`, (UI.tool === k ? 'on' : '') + (hint === k && UI.tool !== k ? ' hint' : ''))).join(''));
+}
+</script>
+<script>
+'use strict';
+/* 操作・画面の切りかえ・くり返し */
+H.say = t => { UI.lines.push(t); if (UI.lines.length > 4) UI.lines.shift(); if (UI.lineT > 1.2) UI.lineT = 1.2; };
+H.sfx = k => Snd.play(k);
+let toastT = 0; H.toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('show'), 2600); };
+/* ---------- 画面の向きと大きさ：いつも横長 ---------- */
+let rot = false;
+function layout() {
+  const w = innerWidth, h = innerHeight, a = $('app'); rot = h > w && (matchMedia('(pointer:coarse)').matches || w < 700); a.classList.toggle('rot', rot); a.style.width = (rot ? h : w) + 'px'; a.style.height = (rot ? w : h) + 'px'; if (rot) a.style.transform = `translateX(${w}px) rotate(90deg)`; else a.style.transform = '';
+  const sm = (rot ? w : h) < 560 || (rot ? h : w) < 1000; UI.small = sm; a.classList.toggle('sm', sm); UI.html = {}; resize(); if (S && !$('game').hidden) { drawTop(); drawPanel(); }
+}
+addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 200));
+/* 対応しているスマホでは、全画面にして向きも横に固定する */
+async function goFull() { try { await document.documentElement.requestFullscreen(); } catch (e) { return; } try { await screen.orientation.lock('landscape'); } catch (e) { } }
+/* ---------- 助手ピコット ---------- */
+const TUT = [
+  ['「掘る」で通路のとなりの土を押すか、なぞってみよう！ 緑のつぶが多い土ほど養分がたっぷり。', () => S.tiles.filter(t => t.t === T.FLOOR).length >= 28, 'dig'],
+  ['「寝床」で、魔王さまを通路の奥へ。入口から遠いほど安全！ 足あとは、勇者が通りそうな道だよ。', () => S.maou.y !== 6 || S.maou.x !== ENT.x || S.phase === 'raid', 'throne'],
+  ['「置く」で手持ちの魔物を選んで、通路を押そう。足あとの上がおすすめ。', () => S.stock.length < 2, 'place'],
+  ['「作る」で、足あとの上にトゲ床や捕獲おりを。捕まえるには牢屋もいるよ。', () => S.tiles.some(t => t.fac), 'build'],
+  ['準備ができたら、上の「迎えうつ」。待っていても、時間になれば勇者が来るよ。', () => S.phase === 'raid' || S.wave > 0, ''],
+];
+const ADVICE = [
+  [() => Object.keys(S.relic).some(k => !relic(k)), 'まだ飾っていない家宝があるよ。「作る」の「家宝」から、寝床の部屋に置くと効くよ。'], [() => sealed() && S.phase === 'prep', '寝床への道がつながっていないよ。このままだと、勇者が最短で掘って来ちゃう！'], [() => jarN() > 5, 'つぼに水や溶岩がたまってるね。「直す」から、好きな通路に流せるよ。'],
+  [() => S.caps.length && !S.caps.some(c => c.mp > 0), '牢屋の捕虜は、もう魔力がからっぽ。洗脳するか、逃がして場所を空けよう。'], [() => fieldMons().length < 4 && S.stock.length > 2, '手持ちの魔物がひまそう。「置く」で通路に出してあげて。'], [() => S.tiles.some(t => t.fac && t.fac.broken) && S.phase === 'prep', 'こわれた施設があるよ。「直す」の「全部直す」なら、ひと押しで元どおり！'],
+  [() => S.mana >= 10 && Object.keys(S.skills).length < 24, '魔力がたまってきたね。「能力」で魔王さまを育てよう。'], [() => S.stock.length >= 25, '手持ちがいっぱい近いよ。置くか、融合に使おう。'], [() => S.caps.length === 0 && prisonRoom() === 0 && S.wave > 0, '捕獲おりと牢屋をそろえると、魔力を集められるよ。'],
+  [() => S.dig >= digMax() - 1 && S.phase === 'prep', '掘る力が満タン。掘らないともったいないよ！'], [() => hasAltar() && S.stock.length > 3, '祭壇があるね。違う種類の魔物を融合すると、新種が生まれるかも。'], [() => fieldMons().some(u => u.food < 15), 'おなかをすかせた子がいるよ。エサになる苔をふやすか、「見る」で栄養をあげて。'], [() => true, '長い通路や分かれ道は、それだけで立派な守りになるよ。'], [() => true, '気に入った子は「お気に入り」にすると、ほかの魔物に食べられないよ。'],
+];
+function guideTick(dt) {
+  UI.lineT -= dt; if (UI.lineT > 0) return; let t = UI.lines.shift(), hold = 4; const go = goalNow(); UI.set('goal', go ? `<small>おねがい</small> ${go.t} <b>${go.v}/${go.n}</b>` : '');
+  if (!t && S.mode === 'A' && S.ch === 0 && S.tut < TUT.length) { while (S.tut < TUT.length && TUT[S.tut][1]()) S.tut++; if (S.tut < TUT.length) { t = TUT[S.tut][0]; hold = 1; } }
+  if (!t && UI.lineT < -9) { const a = pick(ADVICE); if (a[0]()) t = a[1]; } if (t) { UI.set('guideTx', esc(t)); UI.lineT = hold; $('guide').classList.remove('off'); } else if (UI.lineT < -1.5) $('guide').classList.add('off');
+}
+function err(e) { if (e && e !== 'x') { UI.set('guideTx', esc(e)); UI.lineT = 3; $('guide').classList.remove('off'); H.sfx('ui'); } }
+/* ---------- モーダル ---------- */
+function openBox(html, wide) { UI.modal = true; $('modal').hidden = false; $('box').className = wide ? 'wide' : ''; $('box').innerHTML = html; $('box').scrollTop = 0; const b = $('box').querySelector('.main') || $('box').querySelector('button'); if (b) b.focus({ preventScroll: true }); }
+function closeBox() { UI.modal = false; $('modal').hidden = true; $('box').innerHTML = ''; }
+const closeB = (t = '閉じる') => btn('close', '', t, 'main');
+function codex(tab = 'mon', page = 0) {
+  const cell = (ok, spr, n, d) => `<div class="cell">${spriteImg(spr, UI.small ? 32 : 48, '', ok ? '' : 'unk')}<span>${ok ? n : '？？？'}<small>${d}</small></span></div>`, T2 = { mon: '魔物', recipe: '融合', hero: '勇者', demon: '悪魔', ach: '実績', look: '寝間着' }; let l = [];
+  if (tab === 'mon') l = Object.keys(SPECIES).map(k => cell(Prof.mon[k], k, SPECIES[k].n, Prof.mon[k] ? SPECIES[k].d + (SPECIES[k].evo ? `(Lv${SPECIES[k].evoLv}で進化)` : '') : LINE[k] ? '進化で出会える' : BASE_BIRTH.includes(k) ? '土から生まれる' : '融合で出会える'));
+  if (tab === 'recipe') l = RECIPES.map(r => cell(Prof.recipe[r[2]], r[2], SPECIES[r[2]].n, Prof.recipe[r[2]] ? `${SPECIES[r[0]].n} ＋ ${SPECIES[r[1]].n}` : 'ヒント：' + r[3]));
+  if (tab === 'hero') l = Object.keys(HEROES).map(k => cell(Prof.hero[k], HEROES[k].spr, HEROES[k].n, Prof.hero[k] ? HEROES[k].d : 'まだ見ていない'));
+  if (tab === 'demon') l = Object.keys(DEMONS).map(k => cell(Prof.demon[k], k, DEMONS[k].n, Prof.demon[k] ? DEMONS[k].d : 'まだ呼んでいない'));
+  if (tab === 'ach') l = Object.keys(ACHS).map(k => { const a = ACHS[k], ok = Prof.ach[k]; return `<div class="cell"><span style="flex:1">${ok ? a.n : '未達成'}<small>${a.d}${a.look ? `(${MAOU_LOOKS[a.look].n})` : ''}</small></span>${ok ? btn('title', k, Prof.title === k ? '称号中' : '称号に', Prof.title === k ? 'on' : '') : ''}</div>`; });
+  if (tab === 'look') l = Object.keys(MAOU_LOOKS).map(k => { const ok = k === 'std' || Object.keys(ACHS).some(a => ACHS[a].look === k && Prof.ach[a]); return `<div class="cell">${spriteImg('maou', 32, k, ok ? '' : 'unk')}<span style="flex:1">${ok ? MAOU_LOOKS[k].n : '？？？'}<small>${ok ? '' : '実績のごほうび'}</small></span>${ok ? btn('lookset', k, Prof.look === k ? '着用中' : '着る', Prof.look === k ? 'on' : '') : ''}</div>`; });
+  const per = UI.small ? 9 : 12, n = Math.ceil(l.length / per); page = clamp(page, 0, n - 1); UI.cx = [tab, page];
+  openBox(`<div class="row">${Object.keys(T2).map(k => btn('codex', k, T2[k], tab === k ? 'on' : '')).join('')}</div><div class="grid">${l.slice(page * per, page * per + per).join('')}</div><div class="foot">${n > 1 ? btn('cxpage', -1, '前へ', '', page === 0) + btn('cxpage', 1, `次へ(${page + 1}/${n})`, '', page === n - 1) : ''}${closeB()}</div>`, true);
+}
+const HELP = [
+  ['基本', '<p>地底を掘って魔物を育て、勇者パーティから、昼寝中の魔王ネムルを守ります。</p><p>掘る力：時間で戻る。土を掘るのに使う。<br>養分：土と、倒した勇者から。魔物を生み、施設を作る。<br>魔力：捕まえた勇者から吸い取る。能力と悪魔に使う。</p>'],
+  ['操作', '<p>スマホ：1本指で操作、2本指で移動と拡大。「見る」のときは1本指でも動かせます。</p><p>パソコン：左クリックで操作、右ドラッグで移動、ホイールで拡大。右クリックで「見る」。1〜9と0で道具、Qで前の道具、スペースで一時停止。</p><p>右下のボタンで拡大・縮小・全体表示。拡大中は、右上の小さな地図を押すとそこへ動きます。</p>'],
+  ['勇者', '<p>倒すと養分に。捕獲おりかアミグモの網で捕まえ、牢屋に空きがあれば魔力になります。弱らせるほど捕まえやすくなります。</p><p>準備中の足あとは、勇者が通りそうな道。性格によって寄り道もします。寝床への道をふさぐと、勇者は罠や寄り道を無視して最短の道を掘って来ます。強化した壁なら時間をかせげます。工兵のいる隊は、道があっても近道を掘ります。</p>'],
+  ['直す', '<p>こわされた施設は「直す」で片付けるか、作り直します。勇者に掘られた穴も、元の壁に埋め戻せます。「全部直す」なら、ひと押しです。</p><p>通路を埋めたり、水や溶岩をくんで別の通路へ流すこともできます。</p>'],
+  ['融合と飾り', '<p>融合：レベル2以上の2匹を1匹に合わせます。組み合わせしだいで新種に。ダンジョンにいる魔物もそのまま選べます。</p><p>飾り：寝床から3マス以内の通路に置けます。家宝は、飾っている間だけ効きます。寝床を動かすと、外れた飾りは片付きます。</p>'],
+  ['困ったら', '<p>魔物が4匹より少なくなると、「置く」でコケダマを無料で呼べます。土の養分と掘る力は自然に戻り、がれきの片付けも無料です。</p><p>負けても準備からやり直せます。負けるたびに養分が増え、勇者は少し弱くなります。</p>'],
+];
+function help(i = 0) { i = +i; openBox(`<div class="row">${HELP.map((h, j) => btn('help', j, h[0], i === j ? 'on' : '')).join('')}</div><div style="min-height:10em;margin-top:8px">${HELP[i][1]}</div><div class="foot">${closeB()}</div>`); }
+function menu() { openBox(`<h2>メニュー</h2><div class="acts" style="margin:8px 0">${btn('codex', 'mon', '図鑑と実績')}${btn('help', 0, 'あそびかた')}${btn('retry', '', 'この襲撃の準備からやり直す')}${btn('home', '', 'タイトルへ')}${btn('full', '', '全画面にする')}${btn('bgm', '', Prof.bgm ? '曲：あり' : '曲：なし')}</div><label>音量 <input type="range" id="vol" min="0" max="1" step=".05" value="${Prof.vol}"></label><p class="note">自動セーブは、襲撃の準備が始まるたびに行われます。準備中に画面を離れたときも保存します。</p><div class="foot">${closeB('ゲームに戻る')}</div>`); $('vol').oninput = e => { Prof.vol = +e.target.value; Snd.setVol(Prof.vol); saveProf(); }; }
+function nameBox(u) { openBox(`<h2>名前をつける</h2><p><input type="text" id="nm" maxlength="8" value="${esc(u.name)}" aria-label="名前"></p><div class="row">${btn('close', '', 'やめる')}<button id="nmok" class="main">決める</button></div>`); $('nm').focus(); const ok = () => { u.name = $('nm').value.trim(); closeBox(); }; $('nmok').onclick = ok; $('nm').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) ok(); }; }
+H.event = () => { const e = pick(EVENTS); H.sfx('birth'); UI.ev = e; openBox(`<h2>${e.n}</h2><div class="event">${spriteImg(e.spr, UI.small ? 64 : 96)}<p>${e.t}</p></div><div class="foot">${e.o.map((o, i) => btn('evopt', i, o[0])).join('')}</div>`); };
+/* ---------- 襲撃の結果とごほうび ---------- */
+H.raidEnd = r => {
+  if (S.mode !== 'A' && S.wave > Prof.best) { Prof.best = S.wave; saveProf(); } H.say('撃退成功！ さあ、ダンジョンの手入れの時間だよ。'); if (S.mode === 'A' && S.wave >= CHAPTERS[S.ch].waves) return;
+  UI.res = r; UI.gifts = rollGifts(); if (r.legend) S.won = 1; showResult();
+};
+function showResult() {
+  const r = UI.res, n = rubbles().length, h = holes().length, c = repairCost('both');
+  openBox(`<h2>${r.legend ? '伝説を退けた！' : '襲撃を退けた！'}</h2><div class="sum"><span>倒した ${r.kill}人</span><span>捕獲 ${r.cap}人</span><span>逃げた ${r.esc}人</span><span style="color:var(--mana)">魔力+${r.gain}</span></div>${n + h ? `<div class="card row" style="align-items:center;margin-top:8px"><span style="flex:1">こわれた施設 ${n}　掘られた穴 ${h}</span>${btn('fixres', '', `全部直す(養分${c})`, '', S.nut < 1)}</div>` : ''}<h3 style="margin:8px 0 5px">ごほうびを1つ選ぶ</h3><div class="gift">${UI.gifts.map((g, i) => btn('gift', i, `${spriteImg(g.spr, UI.small ? 32 : 48)}<span>${g.n}</span><small>${g.d()}</small>`)).join('')}</div>`);
+}
+H.over = () => { H.sfx('down'); openBox(`<h2>魔王が地上へ連れ去られた…</h2><div class="event">${spriteImg('maou', 96, Prof.look)}<p>まぶしい…。ネムルは日なたで二度寝を始めた。<br>襲撃の準備から、何度でもやり直せます。</p></div><div class="foot">${btn('retry', '', '襲撃の準備からやり直す', 'main')}${btn('home', '', 'タイトルへ')}</div>`); };
+H.chapterClear = () => {
+  const last = S.ch >= CHAPTERS.length - 1; if (last) { Prof.clear = 1; gotAch('clear'); saveProf(); store.del(saveSlot('A')); }
+  openBox(last ? `<h2>おやすみ、魔王さま</h2><div class="event">${spriteImg('maou', 96, Prof.look)}<p>伝説の夜が明けた。地上へ続く入口に、だれかが札をかけた。「ただいま昼寝中。起こさないでください」<br>ネムルは、今度こそ深い眠りについた。</p></div><p>エンドレスモードでは、どこまでも広がる地底で腕だめしができます。</p><div class="foot">${btn('home', '', 'タイトルへ', 'main')}</div>` : `<h2>${CHAPTERS[S.ch].n}　クリア！</h2><p>${CHAPTERS[S.ch + 1].story}</p><p class="note">強い順(お気に入り優先)に16匹までと、能力・魔力・養分の一部を次へ持っていきます。</p><div class="foot">${btn('next', '', '次の章へ', 'main')}</div>`);
+};
+/* ---------- コマンド戦闘の画面 ---------- */
+H.battle = pid => { if (UI.battle) return; UI.battle = Battle.start(pid); UI.target = 0; UI.bt = 0; Snd.play('raid'); drawBattle(); };
+function drawBattle() {
+  const b = UI.battle, m = S.maou, C = (c, n, d) => btn('cmd', c, `${n}<small>${d}</small>`, '', !Battle.can(b, c)); UI.target = Math.min(UI.target, Math.max(0, b.foes.length - 1));
+  $('modal').hidden = false; $('box').className = 'wide'; $('box').innerHTML = `<div class="bt"><div><canvas id="btCv" width="320" height="128"></canvas><div id="btLog">${b.log.slice(-6).map(esc).join('<br>')}</div></div><div><p>ネムル　HP ${Math.ceil(m.hp)}/${maouMax()}　MP ${m.mp}/${maouMp()}</p>${b.over ? `<div class="foot">${btn('btend', '', b.over === 'win' ? 'ダンジョンに戻る' : '奪い返しに行く', 'main')}</div>` : `<div class="cmds">${b.foes.map((f, i) => btn('target', i, `${esc(f.name)}<small>${HEROES[f.sp].n} HP${Math.ceil(f.hp)}</small>`, i === UI.target ? 'on' : '')).join('')}</div><h3 style="margin-top:6px">どうする？</h3><div class="cmds">${C('atk', 'まくら投げ', '選んだ相手')}${C('scare', 'すごむ', 'MP2 動きを止める')}${C('guard', 'ふとんにもぐる', '守り・MP回復')}${C('help', '手下を呼ぶ', Battle.helpers().length ? `近くの${Battle.helpers().length}匹` : '近くにいない')}${has('maou2') ? C('ball', 'くらやみ玉', 'MP4 全体攻撃') : ''}${has('maou3') ? C('drain', 'いのち吸い', 'MP5 回復攻撃') : ''}</div>`}</div></div>`;
+  const f = $('box').querySelector(b.over ? '[data-a=btend]' : '[data-a=cmd]:not(:disabled)'); if (f) f.focus({ preventScroll: true });
+}
+function renderBattle(dt) {
+  const c = $('btCv'); if (!c) return; UI.bt += dt; const g = c.getContext('2d'), b = UI.battle, t = UI.bt; g.imageSmoothingEnabled = false; g.fillStyle = '#241b28'; g.fillRect(0, 0, 320, 128);
+  for (let i = 0; i < 90; i++) { g.fillStyle = i % 3 ? '#2e2331' : '#3a2c3a'; g.fillRect(Math.floor(hash(i, 1, 1) * 320), Math.floor(hash(i, 2, 2) * 80), 5, 3); } g.fillStyle = '#4a3840'; g.fillRect(0, 88, 320, 40); g.fillStyle = '#5a444a'; for (let i = 0; i < 24; i++) g.fillRect(Math.floor(hash(i, 5, 1) * 320), 90 + Math.floor(hash(i, 6, 1) * 36), 6, 1);
+  const num = (id, x, y) => (b.anim || []).filter(a => a.id === id).forEach((a, i) => { const p = t * 1.2 - i * .25; if (p > 0 && p < 1) { g.globalAlpha = 1 - p * .7; g.fillStyle = '#f8ecc8'; g.font = '12px monospace'; g.textAlign = 'center'; g.fillText(a.v, x + i * 9, y - p * 12); g.globalAlpha = 1; } });
+  g.fillStyle = '#5a3c50'; g.fillRect(212, 100, 82, 16); g.fillStyle = '#8a5c70'; g.fillRect(212, 100, 82, 4); g.fillStyle = '#e8dcc4'; g.fillRect(272, 92, 20, 12);
+  const low = S.maou.hp <= 0; g.drawImage(sprite('maou', Prof.look), 220, (low ? 58 : 44) + Math.sin(t * 2), 64, low ? 48 : 64); num('maou', 252, 44);
+  Battle.helpers().forEach((h, i) => g.drawImage(sprite(unitSpr(h)), 178 - (i % 2) * 6, 54 + i * 22, 24, 24));
+  b.foes.forEach((f, i) => { const x = 18 + i * 40, y = 52 + (i % 2) * 20, s = f.sp === 'densetsu' ? 58 : 44; g.drawImage(sprite(unitSpr(f)), x, y + 44 - s + Math.sin(t * 2.4 + i), s, s); g.fillStyle = '#150f19'; g.fillRect(x + 6, y + 47, 32, 4); g.fillStyle = '#e07a5c'; g.fillRect(x + 7, y + 48, 30 * clamp(f.hp / stat(f).hp, 0, 1), 2); if (i === UI.target && !b.over) { g.fillStyle = '#e8b84c'; g.fillRect(x + 18, y - 8, 8, 3); g.fillRect(x + 20, y - 5, 4, 3); } num(f.id, x + 22, y - 4); });
+}
+/* ---------- タイトル ---------- */
+function showTitle() {
+  if (S && S.phase === 'prep' && !$('game').hidden) H.save(); closeBox(); UI.battle = null; $('game').hidden = true; $('title').hidden = false; const lab = (m, s) => m === 'A' ? `${s.ch + 1}章 襲撃${s.wave + 1}` : `襲撃${s.wave + 1}回目`;
+  const row = (m, n, d) => { const sv = loadSave(m); return `<div class="card mode"><div><h3>${n}</h3><small>${d}</small></div><div class="row">${sv ? btn('cont', m, `つづき(${lab(m, sv)})`, 'main') : ''}${btn('new', m, sv ? 'はじめから' : 'はじめる', sv ? '' : 'main')}</div></div>`; };
+  $('titleMenu').innerHTML = row('A', 'ストーリーモード', '全5章。最後に伝説の勇者と決戦。はじめての人はこちら。') + row('B', 'エンドレスモード', '広い地底でどこまでも。撃退を重ねると、さらに土地が広がる。') + (loadSave('E') ? `<div class="card row">${btn('cont', 'E', `前の版のエンドレスのつづき(${lab('E', loadSave('E'))})`)}</div>` : '') + `<div class="row">${Object.keys(DIFFS).map(k => btn('diff', k, DIFFS[k].n, UI.diff === k ? 'on' : '')).join('')}</div><div class="row">${btn('codex', 'mon', '図鑑と実績')}${btn('help', 0, 'あそびかた')}${btn('full', '', '全画面')}</div><small>難しさは「はじめる」ときに決まります。${Prof.best ? `最高記録 ${Prof.best}回撃退` : ''}</small>`;
+  const g = $('titleCv').getContext('2d'); g.imageSmoothingEnabled = false; paintSky(g, 256, 56, 'day', 128); g.fillStyle = '#48332f'; g.fillRect(0, 56, 256, 88); for (let i = 0; i < 380; i++) { g.fillStyle = ['#5a4038', '#3c2a2a', '#6e5044', '#8fb04c'][i % 9 ? i % 3 : 3]; g.fillRect(Math.floor(hash(i, 3, 1) * 256), 57 + Math.floor(hash(i, 7, 5) * 86), 3, 2); }
+  g.fillStyle = '#2a2029'; g.fillRect(14, 84, 228, 44); g.fillRect(28, 78, 180, 56); g.fillRect(120, 56, 16, 30); [['h_senshi', 122, 58], ['h_kuro', 150, 38], ['h_souryo', 168, 40], ['h_touzoku', 186, 38]].forEach(([k, x, y]) => g.drawImage(sprite(k), x, y));
+  g.fillStyle = '#5a3c50'; g.fillRect(34, 114, 38, 14); g.fillStyle = '#8a5c70'; g.fillRect(34, 114, 38, 3); g.drawImage(sprite('maou', Prof.look), 37, 88, 32, 32); [['pico', 70, 84], ['kinoko', 84, 108], ['homushi', 98, 92], ['tokage', 108, 114], ['koke', 140, 110], ['hasu', 162, 96], ['ishi', 182, 112], ['chitei', 206, 100], ['spike', 124, 94]].forEach(([k, x, y]) => g.drawImage(sprite(k), x, y));
+}
+function enter() { UI.sel = null; UI.br = []; UI.page = {}; UI.battle = null; UI.lines = []; UI.lineT = 0; UI.html = {}; UI.tool = 'dig'; UI.paused = false; UI.hover = null; FX.length = 0; closeBox(); $('title').hidden = true; $('game').hidden = false; $('guideImg').innerHTML = spriteImg('pico', UI.small ? 32 : 40); $('guideTx').textContent = ''; cam.fresh = 1; layout(); }
+/* ---------- ボタン ---------- */
+const ACT = {
+  tool: v => { if (v !== UI.tool) UI.prev = UI.tool; UI.tool = v; UI.sel = null; UI.hover = null; }, speed: () => { UI.speed = UI.speed % 3 + 1; UI.paused = false; }, pause: () => { UI.paused = !UI.paused; }, raid: () => startRaid(true), menu, close: closeBox, help, codex: v => codex(v), cxpage: v => codex(UI.cx[0], UI.cx[1] + +v), full: () => { if (document.fullscreenElement) document.exitFullscreen(); else goFull(); },
+  page: v => { const [k, d] = v.split(':'); UI.page[k] = (UI.page[k] || 0) + +d; }, unsel: () => { UI.sel = null; }, ptab: v => { UI.placeTab = v; }, bsel: v => { UI.birth = v; }, sksel: v => { UI.skill = v; }, cap: v => { UI.cap = +v; }, trump: v => { UI.trump = v; }, diff: v => { UI.diff = v; showTitle(); },
+  factab: v => { UI.facTab = v; }, go: v => { const [t, f] = v.split(':'); ACT.tool(t); if (f) { UI.fac = f; UI.facTab = FAC[f].g; } },
+  move: () => { const u = UI.sel.unit, e = recall(u); if (e) return err(e); ACT.tool('place'); UI.placeTab = 'stock'; UI.stockSel = u.id; UI.page.stock = Math.floor(sortStock().indexOf(u) / (UI.small ? 10 : 15)); err('新しい場所を押してね'); }, tobreed: v => { ACT.tool('breed'); UI.br = UI.br.filter(i => i !== +v).concat(+v).slice(-2); },
+  placeall: () => { const r = heroRoute().filter(p => isFloor(p.x, p.y) && p.y > 3), l = r.slice(Math.floor(r.length * .3)); let n = 0, e = ''; for (const u of S.stock.slice()) { const p = pick(l.length ? l : [{ x: S.maou.x, y: S.maou.y }]); e = placeStock(u.id, p.x, p.y); if (!e) n++; } err(n ? `${n}匹を、勇者の通り道に置いたよ！` : e); },
+  auto: () => { const l = S.stock.concat(S.phase === 'raid' ? [] : S.units).filter(u => u.kind === 'mon' && u.lv >= 2 && !u.fav && !u.name); let best = null, bs = -1; for (const r of RECIPES) { const f = k => l.filter(u => rootSp(u.sp) === k).sort((a, b) => b.lv - a.lv)[0], a = f(r[0]), b = f(r[1]); if (!a || !b) continue; const s = (Prof.recipe[r[2]] ? 0 : 1000) + stat({ kind: 'mon', side: 'm', sp: r[2], lv: 1 }).hp; if (s > bs) { bs = s; best = [a.id, b.id]; } } if (best) UI.br = best; else err('いまは、新種になる組み合わせがないみたい'); },
+  stock: v => { UI.stockSel = +v; }, free: () => err(freeBirth()), birth: v => { const e = birth(v); if (e) err(e); else UI.stockSel = S.stock[S.stock.length - 1].id; }, fac: v => { UI.fac = v; }, learn: v => err(learn(v)), wash: v => err(wash(+v)), release: v => { const c = S.caps.splice(+v, 1)[0]; if (c) H.say(`${c.name}は、首をかしげながら帰っていった。`); },
+  fix: v => { UI.fix = v; }, all: v => { const n = repairAll(v); if (n < 0) return err('襲撃が終わってから直そう'); const left = v === 'rubble' ? 0 : rubbles().length + holes().length; err(n ? `${n}か所を直したよ！${left ? ` あと${left}か所は、養分がたまったら。` : ''}` : '養分が足りないみたい'); }, fixres: () => { repairAll('both'); showResult(); },
+  gift: v => { const g = UI.gifts[+v]; g.f(); H.sfx('evo'); closeBox(); H.save(); if (g.relic) { ACT.go('build:r_' + g.relic); err('家宝は、寝床の部屋(色のついた場所)に飾ると効くよ！'); } },
+  brsel: v => { v = +v; UI.br = UI.br.includes(v) ? UI.br.filter(i => i !== v) : UI.br.concat(v).slice(-2); }, breed: () => { const [a, b] = UI.br.map(findMon), out = [a, b].some(u => S.units.includes(u)), r = breed(a, b); if (r.err) return err(r.err); UI.br = []; openBox(`<h2>${r.recipe >= 0 ? '新種の誕生！' : '子どもが生まれた'}</h2><div class="event">${spriteImg(r.u.sp, UI.small ? 96 : 128)}<p>${SPECIES[r.u.sp].n}<br>${unitSub(r.u)}<br>${SPECIES[r.u.sp].d}</p></div><div class="foot">${btn('close', '', '続けて融合')}${out ? closeB('よろしくね') : btn('putnew', r.u.id, 'すぐに置く', 'main')}</div>`); }, putnew: v => { closeBox(); ACT.tool('place'); UI.placeTab = 'stock'; UI.stockSel = +v; },
+  feed: () => err(feed(UI.sel.unit)), fav: () => { const u = UI.sel.unit; u.fav = u.fav ? 0 : 1; }, rename: () => nameBox(UI.sel.unit), recall: () => { const e = recall(UI.sel.unit); if (e) err(e); else UI.sel = null; }, feedstock: () => err(feed(S.stock.find(u => u.id === UI.stockSel))), renamestock: () => nameBox(S.stock.find(u => u.id === UI.stockSel)),
+  rebuild: () => err(rebuild(UI.sel.x, UI.sel.y)), clearfac: () => err(clearFac(UI.sel.x, UI.sel.y)), title: v => { Prof.title = v; saveProf(); codex(...UI.cx); }, lookset: v => { Prof.look = v; saveProf(); codex(...UI.cx); }, bgm: () => { Prof.bgm = Snd.bgmOn = !Prof.bgm; saveProf(); menu(); },
+  evopt: v => { const r = UI.ev.o[+v][1](); H.sfx('place'); openBox(`<h2>${UI.ev.n}</h2><p>${esc(r)}</p><div class="foot">${closeB('わかった')}</div>`); },
+  target: v => { UI.target = +v; drawBattle(); }, cmd: v => { const b = UI.battle; if (!b || b.over || !Battle.can(b, v)) return; Battle.turnGo(b, v, UI.target); UI.bt = 0; Snd.play('hit'); drawBattle(); }, btend: () => { const b = UI.battle; UI.battle = null; closeBox(); Battle.finish(b); },
+  next: () => { nextChapter(); enter(); H.say(CHAPTERS[S.ch].story); if (TW > 32) H.say('ここは広いよ。2本指か右ドラッグで動かして、右下のボタンで拡大してね。'); if (Object.keys(S.relic).length) H.say('家宝は持ってきたよ。新しい寝床の部屋に、飾り直してね。'); }, retry: () => { const s = loadSave(S.mode); if (!s) return; retryFrom(s); enter(); H.say('準備からもう一度！ 養分を少しかき集めておいたよ。勇者もくたびれて、すこし弱くなってるみたい。'); }, home: showTitle,
+  cont: v => { const s = loadSave(v); if (!s) return; applyState(s); if (matchMedia('(pointer:coarse)').matches) goFull(); enter(); H.say('おかえりなさい！ みんなも待ってたよ。'); },
+  new: v => { if (loadSave(v) && UI.sure !== v) { UI.sure = v; openBox(`<h2>はじめから遊びますか？</h2><p>このモードのセーブは上書きされます。図鑑と実績は残ります。</p><div class="foot">${btn('close', '', 'やめる')}${btn('new', v, 'はじめから', 'main')}</div>`); return; } UI.sure = ''; if (matchMedia('(pointer:coarse)').matches) goFull(); newState(v, 0, null, UI.diff); enter(); if (v === 'A') openBox(`<h2>${CHAPTERS[0].n}</h2><div class="event">${spriteImg('maou', UI.small ? 64 : 96, Prof.look)}<p>${CHAPTERS[0].story}</p></div><p>「案内は、小悪魔のピコットにおまかせ！ 金色の枠のボタンから押してみてね」</p><div class="foot">${closeB('ダンジョンづくりを始める')}</div>`); else H.say('ようこそ、広い地底へ！ 最初から全部の罠と施設が使えるよ。右下のボタンか2本指、右ドラッグで見回してね。'); },
+  zoom: v => { if (v === '0') { cam.z = cam.fit; clampCam(); } else zoomAt(v === '1' ? 1.35 : 1 / 1.35, cam.w / 2, cam.h / 2); },
+};
+document.addEventListener('click', e => { Snd.init(); const b = e.target.closest('[data-a]'); if (!b || b.disabled) return; if (b.dataset.a === 'close') UI.sure = ''; Snd.play('ui'); ACT[b.dataset.a](b.dataset.v); if (S && !$('game').hidden) { drawTop(); drawPanel(); } });
+document.addEventListener('pointerdown', () => { UI.down = true; }); addEventListener('pointerup', () => { UI.down = false; }); addEventListener('pointercancel', () => { UI.down = false; });
+/* ---------- マップの操作：1本指(左)＝道具、2本指(右ドラッグ)＝移動と拡大 ---------- */
+const P = new Map(); let drag = null, pinch = null;
+const pos = e => { const r = cv.getBoundingClientRect(); return rot ? { px: e.clientY - r.top, py: r.right - e.clientX } : { px: e.clientX - r.left, py: e.clientY - r.top }; };
+const PAINT = () => UI.tool === 'dig' || (UI.tool === 'repair' && UI.fix !== 'fix') || (UI.tool === 'build' && UI.fac === 'wall');
+function paint(x, y) { // なぞっている間は、できないマスを黙って飛ばす
+  if (UI.tool === 'dig') { if (!digErr(x, y)) dig(x, y); } else if (UI.tool === 'build') { const t = tile(x, y); if (t && t.t === T.DIRT && !t.rf) reinforce(x, y); } else if (UI.fix === 'scoop') scoop(x, y); else if (UI.fix === 'w' || UI.fix === 'l') { if (isFloor(x, y) && !tile(x, y).fl) pour(x, y, UI.fix); } else if (UI.fix === 'fill') { if (isFloor(x, y) && !tile(x, y).fac) return fillTile(x, y); } else if (isRubble(tile(x, y))) clearFac(x, y); }
+function paintTo(a, c) { let { x, y } = a; paint(x, y); while (x !== c.x || y !== c.y) { if (Math.abs(c.x - x) > Math.abs(c.y - y)) x += Math.sign(c.x - x); else y += Math.sign(c.y - y); paint(x, y); } }
+const two = () => { const [a, b] = [...P.values()]; return { x: (a.px + b.px) / 2, y: (a.py + b.py) / 2, d: Math.hypot(a.px - b.px, a.py - b.py) || 1 }; };
+cv.addEventListener('pointerdown', e => {
+  if (!UI.running()) return; Snd.init(); const p = pos(e); P.set(e.pointerId, p); try { cv.setPointerCapture(e.pointerId); } catch (x) { }
+  if (P.size === 2) { drag = null; pinch = two(); UI.hover = null; return; } if (P.size > 2) return;
+  if (mini.on && !e.button && p.px > mini.x - 4 && p.py < mini.y + mini.h + 4) { drag = { mini: 1 }; camTo((p.px - mini.x) / mini.s - .5, (p.py - mini.y) / mini.s - .5); return; }
+  const c = toCell(p.px, p.py); drag = { p, c, pan: !!e.button || UI.tool === 'look', right: e.button === 2, moved: false, painted: false }; if (!drag.pan) UI.hover = c;
+});
+cv.addEventListener('pointermove', e => {
+  const p = pos(e), c = toCell(p.px, p.py); if (!P.has(e.pointerId)) { UI.hover = e.pointerType === 'mouse' ? c : null; return; } const old = P.get(e.pointerId); P.set(e.pointerId, p);
+  if (P.size === 2 && pinch) { const n = two(); cam.x -= (n.x - pinch.x) / cam.z; cam.y -= (n.y - pinch.y) / cam.z; zoomAt(n.d / pinch.d, n.x, n.y); pinch = n; return; } if (!drag) return;
+  if (drag.mini) { camTo((p.px - mini.x) / mini.s - .5, (p.py - mini.y) / mini.s - .5); return; }
+  if (Math.hypot(p.px - drag.p.px, p.py - drag.p.py) > 7) drag.moved = true;
+  if (drag.pan) { if (drag.moved) { cam.x -= (p.px - old.px) / cam.z; cam.y -= (p.py - old.py) / cam.z; clampCam(); } return; }
+  if (PAINT() && UI.running() && (c.x !== drag.c.x || c.y !== drag.c.y)) { paintTo(drag.c, c); drag.c = c; drag.painted = true; } UI.hover = c;
+});
+function endP(e) {
+  const had = P.delete(e.pointerId); if (!had) return; if (P.size) { drag = null; if (P.size < 2) pinch = null; return; } pinch = null; const d = drag; drag = null; if (e.pointerType !== 'mouse') UI.hover = null; if (!d || d.mini || e.type === 'pointercancel' || !UI.running()) return;
+  const p = pos(e), c = toCell(p.px, p.py); if (p.px < 0 || p.py < 0 || p.px > cam.w || p.py > cam.h) return; if (d.pan) { if (!d.moved) { if (d.right) UI.tool = 'look'; if (UI.tool === 'look') look(c); } } else if (!d.painted) useTool(c); drawTop(); drawPanel();
+}
+cv.addEventListener('pointerup', endP); cv.addEventListener('pointercancel', endP); cv.addEventListener('pointerleave', () => { if (!P.size) UI.hover = null; }); cv.addEventListener('contextmenu', e => e.preventDefault());
+cv.addEventListener('wheel', e => { e.preventDefault(); const p = pos(e); zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, p.px, p.py); }, { passive: false });
+/* 重なっているときは、同じマスを押すたびに次の相手へ */
+function look(c) {
+  if (!inB(c.x, c.y)) { UI.sel = null; return; } const near = S.units.map(u => [Math.hypot(u.x - c.fx, u.y - c.fy), u]).filter(a => a[0] < .85).sort((a, b) => a[0] - b[0]).map(a => a[1]), l = near.map(u => ({ unit: u, x: c.x, y: c.y })), t = tile(c.x, c.y), g = { x: c.x, y: c.y };
+  if (isRubble(t)) l.unshift(g); else l.push(g); const i = UI.sel ? l.findIndex(o => o.unit ? o.unit === UI.sel.unit : !UI.sel.unit && UI.sel.x === o.x && UI.sel.y === o.y) : -1; UI.sel = l[(i + 1) % l.length];
+}
+function useTool(c) {
+  const { x, y } = c, k = UI.tool; let e = ''; if (!inB(x, y)) return;
+  if (k === 'dig') { const n = S.units.length; e = dig(x, y); if (!e && S.units.length > n && !UI.born) { UI.born = 1; H.say('魔物が生まれたよ！ 土から生まれた子は、その場で暮らし始めるんだ。'); } } else if (k === 'place') { e = S.stock.length ? placeStock(UI.stockSel, x, y) : '手持ちに魔物がいないよ。土を掘るか「生む」で増やそう'; } else if (k === 'build') e = build(UI.fac, x, y); else if (k === 'throne') e = moveMaou(x, y);
+  else if (k === 'breed') { const u = S.units.filter(u => u.kind === 'mon' && Math.hypot(u.x - c.fx, u.y - c.fy) < .9).sort((a, b) => Math.hypot(a.x - c.fx, a.y - c.fy) - Math.hypot(b.x - c.fx, b.y - c.fy))[0]; if (!u) e = 'マップの魔物を押しても選べるよ'; else if (u.lv < 2) e = 'その子はまだ若いよ(レベル2から)'; else ACT.brsel(u.id); }
+  else if (k === 'trump') e = UI.trump === 'flag' ? setFlag(x, y) : summon(UI.trump, x, y);
+  else if (k === 'repair') { if (UI.fix === 'fill') { e = fillTile(x, y); if (e === 'x') e = '埋めたい通路を押してね'; } else if (UI.fix === 'scoop') e = scoop(x, y); else if (UI.fix === 'w' || UI.fix === 'l') e = pour(x, y, UI.fix); else if (!isRubble(tile(x, y))) e = 'がれき(金色の枠)を押してね'; else e = UI.fix === 'fix' ? rebuild(x, y) : clearFac(x, y); } else { UI.tool = 'look'; look(c); }
+  err(e);
+}
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || !UI.running()) return; if (e.code === 'Space') { e.preventDefault(); UI.paused = !UI.paused; drawTop(); } if (e.key === 'q' || e.key === 'Q') { ACT.tool(UI.prev); drawTop(); drawPanel(); } if (!/^\d$/.test(e.key)) return; const t = TOOLS[(+e.key + 9) % 10]; if (t) { ACT.tool(t[0]); drawTop(); drawPanel(); } });
+/* スマホで画面を離れたら、止めて保存する */
+function leave() { if (!S || $('game').hidden) return; if (S.phase === 'prep') H.save(); UI.paused = true; P.clear(); drag = pinch = null; UI.html.speed = ''; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); else if (S && !$('game').hidden) drawTop(); }); addEventListener('pagehide', leave);
+/* ---------- くり返し ---------- */
+let lastT = 0, uiT = 0;
+function loop(t) { requestAnimationFrame(loop); try { frame(t); } catch (e) { console.error(e); } }
+function frame(t) {
+  const dt = Math.min(.1, (t - lastT) / 1000 || 0); lastT = t;
+  if (UI.battle) renderBattle(dt); else if (UI.running()) {
+    if (!UI.paused) { let left = dt * UI.speed; while (left > 0 && UI.running()) { const d = Math.min(.05, left); step(d); left -= d; } }
+    guideTick(dt); uiT += dt; if (uiT > .25 && !UI.down) { uiT = 0; drawTop(); drawPanel(); }
+  }
+  if (S && !$('game').hidden && !UI.battle) render(UI.modal || UI.paused ? 0 : dt);
+}
+$('cambtn').innerHTML = btn('zoom', 1, '＋', '', false, 'aria-label="拡大"') + btn('zoom', -1, '－', '', false, 'aria-label="縮小"') + btn('zoom', 0, '全体');
+Snd.vol = Prof.vol; Snd.bgmOn = Prof.bgm; layout(); showTitle(); requestAnimationFrame(loop);
+</script>
 </body>
 </html>
