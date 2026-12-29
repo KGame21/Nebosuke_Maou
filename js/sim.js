@@ -18,7 +18,7 @@ const facOk = t => t && t.fac && !t.fac.broken;
 /* ---------- 新しいゲーム・地形 ---------- */
 function setMapSize(w, h) { TW = w; TH = h; ENT.x = w >> 1; _relV = _rchV = -1; _rtK = ''; _pf.clear(); _pfVer = -1; H.newMap(); }
 /* セーブを読みこむ(古いセーブにも対応) */
-function applyState(s) { S = s; S.w = S.w || 32; S.h = S.h || 20; S.relic = S.relic || {}; S.diff = S.diff || 'normal'; S.jar = S.jar || { w: 0, l: 0 }; setMapSize(S.w, S.h); }
+function applyState(s) { S = s; S.w = S.w || 32; S.h = S.h || 20; S.relic = S.relic || {}; S.diff = S.diff || 'normal'; S.jar = S.jar || { w: 0, l: 0 }; S.heat = S.heat || 0; S.nobreed = S.nobreed || {}; setMapSize(S.w, S.h); }
 const mapSpec = (mode, ch) => mode === 'A' ? CHAPTERS[ch] : { z: [0, 1, 2, 3, 4], water: 3, lava: 2, w: 56, h: 32 };
 /* 寝床の部屋：寝床から3マス以内の通路。飾りと家宝はここに置く。家宝は置いている間だけ効く */
 const inRoom = (x, y) => isFloor(x, y) && Math.abs(x - S.maou.x) <= 3 && Math.abs(y - S.maou.y) <= 3;
@@ -29,7 +29,7 @@ const reach = () => { if (_rchV !== S.ver) { _rchV = S.ver; _rch = multiField([E
 const sealed = () => reach()[idx(S.maou.x, S.maou.y)] >= 999;
 function newState(mode, ch = 0, carry = null, diff = 'normal') {
   const spec = mapSpec(mode, ch); setMapSize(spec.w || 32, spec.h || 20);
-  S = { w: TW, h: TH, relic: {}, jar: { w: 0, l: 0 }, diff, v: 1, mode, ch, wave: 0, time: 0, phase: 'prep', prep: 0, prepMax: 0, tiles: [], units: [], stock: [], caps: [], nut: 30, mana: 6, dig: 40, skills: {},
+  S = { w: TW, h: TH, relic: {}, jar: { w: 0, l: 0 }, heat: 0, nobreed: {}, diff, v: 1, mode, ch, wave: 0, time: 0, phase: 'prep', prep: 0, prepMax: 0, tiles: [], units: [], stock: [], caps: [], nut: 30, mana: 6, dig: 40, skills: {},
     maou: { x: ENT.x, y: 6, hp: 60, mp: 10, carry: 0 }, parties: [], pend: [], nid: 1, freeCd: 0, evT: 0, plan: null, raid: null, fluidT: 0, tick: 0, ver: 1, won: 0, tut: 0 };
   if (carry) Object.assign(S, carry);
   genMap(spec);
@@ -79,13 +79,13 @@ const unitName = u => u.name || unitDef(u).n;
 const unitSpr = u => u.kind === 'mon' || u.kind === 'demon' ? u.sp : HEROES[u.sp].spr;
 function stat(u) {
   const d = unitDef(u), hero = u.kind === 'hero' || u.kind === 'thrall';
-  const g = hero ? (1 + (u.lv - 1) * (d.legend ? .05 : .115)) * (d.legend ? 1 - Math.min(.5, (S.mercy || 0) * .1) : 1) : 1 + (u.lv - 1) * .12 + (u.q || 0) * .08;
+  const g = hero ? (1 + (u.lv - 1) * (d.legend ? .05 : .115)) * (d.legend ? 1 - Math.min(.5, (S.mercy || 0) * .1) : 1) * (u.side === 'h' ? DIFFS[S.diff].s : 1) : 1 + (u.lv - 1) * .12 + (u.q || 0) * .08;
   const m = u.side === 'm';
   return { hp: Math.round(d.hp * g * (m && has('mon1') ? 1.2 : 1)), atk: d.atk * g * (m && has('mon2') ? 1.2 : 1) * (m && relic('drum') ? 1.12 : 1), def: d.def * (1 + (g - 1) * .6), spd: d.spd, rng: d.rng };
 }
 /* ストーリーは章ごとに上限が上がる。エンドレスは事実上なし(動作が重くならないための400匹だけ) */
 const monCap = () => S.mode === 'A' ? [40, 60, 90, 140, 200][S.ch] + (has('mon3') ? 30 : 0) : 400;
-const STOCK_CAP = 40;
+const STOCK_CAP = 120;
 const fieldMons = () => S.units.filter(u => u.kind === 'mon');
 const xpNeed = lv => 8 + lv * 7;
 function gainXp(u, v) {
@@ -112,6 +112,13 @@ function recall(u) {
   if (S.phase === 'raid') return '襲撃中は戻せないよ'; if (S.stock.length >= STOCK_CAP) return '手持ちがいっぱい';
   S.units = S.units.filter(v => v !== u); S.stock.push(u); return '';
 }
+/* 種類ごとの管理：まとめて手持ちへ・まとめて置く。動かした数か、できない理由を返す */
+const ofKind = (l, sp) => l.filter(u => u.kind === 'mon' && u.sp === sp);
+function recallKind(sp, part = 1) {
+  if (S.phase === 'raid') return '襲撃中は戻せないよ'; const all = ofKind(S.units, sp).sort((a, b) => b.lv - a.lv), l = all.slice(0, Math.ceil(all.length * part)); if (!l.length) return 'ダンジョンにはいないよ';
+  let n = 0; for (const u of l) { if (S.stock.length >= STOCK_CAP) break; S.stock.push(u); n++; } if (!n) return '手持ちがいっぱい'; const gone = new Set(l.slice(0, n)); S.units = S.units.filter(u => !gone.has(u)); H.sfx('place'); return n;
+}
+function placeKind(sp, spots) { let n = 0, e = '手持ちにはいないよ'; for (const u of ofKind(S.stock, sp)) { const p = pick(spots); e = placeStock(u.id, p.x, p.y); if (e) { if (!n) return e; break; } n++; } return n || e; }
 function feed(u) { if (S.nut < 5) return '養分が足りないよ(5必要)'; S.nut -= 5; u.food = 100; u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .4); gainXp(u, 9); H.sfx('eat'); return ''; }
 /* 土から生まれた魔物は、その場で暮らし始める。いっぱいなら手持ちへ */
 function hatch(u, x, y) { if (isFloor(x, y) && y > 1 && fieldMons().length < monCap()) { putUnit(u, x, y); return true; } return addStock(u); }
@@ -128,10 +135,11 @@ function breedResult(a, b) {
   const r = RECIPES.find(r => (r[0] === p && r[1] === q) || (r[0] === q && r[1] === p));
   return r ? { sp: r[2], recipe: RECIPES.indexOf(r) } : { sp: (a.lv >= b.lv ? a : b).sp, recipe: -1 };
 }
+const breedCost = (a, b) => 8 + Math.floor((a.lv + b.lv) / 2) * 2 + (LINE[a.sp] || !BASE_BIRTH.includes(a.sp) ? 6 : 0) + (LINE[b.sp] || !BASE_BIRTH.includes(b.sp) ? 6 : 0); // 強い親ほど高い
 function breed(a, b) {
-  if (!hasAltar()) return { err: '融合の祭壇が必要だよ' }; const out = [a, b].filter(u => S.units.includes(u)); if (out.length && S.phase === 'raid') return { err: '襲撃中は、手持ちの魔物だけ融合できるよ' }; if (S.nut < 8) return { err: '養分が8必要だよ' };
+  if (!hasAltar()) return { err: '融合の祭壇が必要だよ' }; const out = [a, b].filter(u => S.units.includes(u)); if (out.length && S.phase === 'raid') return { err: '襲撃中は、手持ちの魔物だけ融合できるよ' }; if (S.nut < breedCost(a, b)) return { err: `養分が${breedCost(a, b)}必要だよ` };
   if (a.lv < 2 || b.lv < 2) return { err: '親はどちらもレベル2以上が必要だよ' };
-  const r = breedResult(a, b); S.nut -= 8; S.stock = S.stock.filter(u => u !== a && u !== b); S.units = S.units.filter(u => u !== a && u !== b);
+  const r = breedResult(a, b); S.nut -= breedCost(a, b); S.stock = S.stock.filter(u => u !== a && u !== b); S.units = S.units.filter(u => u !== a && u !== b);
   const u = mkMon(r.sp, Math.max(1, Math.round(Math.max(a.lv, b.lv) * .6 + Math.min(a.lv, b.lv) * .15)), Math.min(10, Math.max(a.q, b.q) + 1));
   if (out.length) putUnit(u, Math.round(out[0].x), Math.round(out[0].y)); else S.stock.push(u); if (r.recipe >= 0) H.stat('breed', r.sp); H.sfx('evo'); return { u, recipe: r.recipe };
 }
@@ -159,11 +167,15 @@ function dig(x, y) {
   setFloor(x, y); if (u && !hatch(u, x, y)) u = null; H.sfx('dig'); H.fx('dig', { x, y }); if (u) { H.fx('egg', { x, y, sp: u.sp }); H.sfx('birth'); } return '';
 }
 const facMax = k => Math.round(FAC[k].hp * (has('trap2') ? 1.5 : 1));
+/* 設置数の上限 */
+const facStage = () => S.mode === 'A' ? S.ch : Math.min(4, 2 + GROW.filter(g => TW >= g[1]).length - 1);
+const facLim = k => FAC_LIM[k] ? FAC_LIM[k][facStage()] : Infinity, facCount = k => S.tiles.reduce((n, t) => n + (facOk(t) && t.fac.k === k ? 1 : 0), 0);
+const facFull = k => facCount(k) >= facLim(k);
 const facUnlocked = k => S.mode !== 'A' || FAC[k].ch <= S.ch + 1;
 function build(k, x, y) {
   const t = tile(x, y); if (k === 'wall') return reinforce(x, y); if (!isFloor(x, y)) return '通路にしか作れないよ'; if (FAC[k].deco && !inRoom(x, y)) return '飾りは寝床の部屋(寝床から3マス以内)に置いてね'; if (FAC[k].relic && (!S.relic[FAC[k].relic] || relic(FAC[k].relic))) return relic(FAC[k].relic) ? 'その家宝は、もう飾ってあるよ' : 'まだ持っていない家宝だよ'; if (y <= 1) return '入口のすぐ前には作れないよ'; if (facOk(t)) return 'もう何かあるよ';
   if (x === S.maou.x && y === S.maou.y) return '魔王の寝床だよ'; if (S.units.some(u => u.kind === 'hero' && Math.round(u.x) === x && Math.round(u.y) === y)) return '勇者がいるよ';
-  if (S.nut < FAC[k].cost) return '養分が足りないよ'; S.nut -= FAC[k].cost; if (t.fac) S.nut += scrap(t.fac.k); t.fac = { k, hp: facMax(k), cd: 0 }; S.ver++; H.sfx('build'); return '';
+  if (facFull(k)) return `${FAC[k].n}は${facLim(k)}つまで。古いものを撤去すれば作れるよ`; if (S.nut < FAC[k].cost) return '養分が足りないよ'; S.nut -= FAC[k].cost; if (t.fac) S.nut += scrap(t.fac.k); t.fac = { k, hp: facMax(k), cd: 0 }; S.ver++; H.sfx('build'); return '';
 }
 /* 壁の強化(2段階) */
 const RF_COST = [3, 5];
@@ -181,11 +193,17 @@ function scoop(x, y) {
 function pour(x, y, k) { const t = tile(x, y); if (S.phase === 'raid') return '襲撃中は流せないよ'; if (!isFloor(x, y)) return '通路に流してね'; if (y < 3 || inRoom(x, y)) return y < 3 ? '入口のすぐ前には流せないよ' : '寝床がぬれちゃうよ！'; if (t.fl) return 'もう流れているよ'; if (S.jar[k] < 1) return k === 'w' ? '水がないよ。先に「くむ」でためよう' : '溶岩がないよ。先に「くむ」でためよう'; S.jar[k]--; t.fl = k === 'w' ? 1 : 2; H.map(); H.sfx('steam'); return ''; }
 const scrap = k => Math.floor(FAC[k].cost * .25);
 const rebuildCost = k => Math.ceil(FAC[k].cost * (has('trap4') ? .3 : .6));
-function rebuild(x, y) { const t = tile(x, y), c = rebuildCost(t.fac.k); if (S.phase === 'raid') return '襲撃が終わってから直そう'; if (S.nut < c) return '養分が足りないよ'; S.nut -= c; t.fac = { k: t.fac.k, hp: facMax(t.fac.k), cd: 0 }; S.ver++; H.sfx('build'); return ''; }
+function rebuild(x, y) { const t = tile(x, y), c = rebuildCost(t.fac.k); if (S.phase === 'raid') return '襲撃が終わってから直そう'; if (t.fac.broken && facFull(t.fac.k)) return `${FAC[t.fac.k].n}は${facLim(t.fac.k)}つまでだよ`; if (S.nut < c) return '養分が足りないよ'; S.nut -= c; t.fac = { k: t.fac.k, hp: facMax(t.fac.k), cd: 0 }; S.ver++; H.sfx('build'); return ''; }
 function clearFac(x, y) {
   const t = tile(x, y); if (!t || !t.fac) return 'そこに片付けるものはないよ'; if (S.phase === 'raid' && !t.fac.broken) return '襲撃中に片付けられるのは、がれきだけだよ';
   if (t.fac.k === 'prison' && !t.fac.broken && S.caps.length > prisonRoom() - 2) return '捕虜が入っているよ';
   S.nut += Math.floor(FAC[t.fac.k].cost * (t.fac.broken ? .25 : FAC[t.fac.k].deco ? 1 : .5)); t.fac = null; S.ver++; H.sfx('dig'); return '';
+}
+/* 撤去：施設・罠・飾り・がれき・強化した壁を取りのぞく。半分の養分が戻る(飾りは全部) */
+const canRemove = t => !!t && (!!t.fac || (t.t === T.DIRT && !!t.rf));
+function removeAt(x, y) {
+  const t = tile(x, y); if (!canRemove(t)) return '撤去できるものを押してね'; if (t.fac) return clearFac(x, y); if (S.phase === 'raid') return '襲撃中は撤去できないよ';
+  S.nut += Math.floor((RF_COST[0] + (t.rf > 1 ? RF_COST[1] : 0)) / 2); delete t.rf; S.ver++; H.map(); H.sfx('dig'); return '';
 }
 /* ---------- 直す・埋める ---------- */
 const eachTile = f => S.tiles.forEach((t, i) => f(t, i % TW, (i / TW) | 0));
@@ -252,13 +270,13 @@ function capture(h, how) {
 /* ---------- 襲撃 ---------- */
 function raidLv() {
   if (S.mode === 'A') return CHAPTERS[S.ch].lv + S.wave + Math.floor(S.time / 240);
-  return 1 + Math.floor(S.time / 110) + Math.floor(S.wave * .7);
+  return 1 + Math.floor(S.time / 150) + Math.floor(S.wave * .8);
 }
 const isLegendWave = () => S.mode === 'A' ? !!CHAPTERS[S.ch].legend && S.wave === CHAPTERS[S.ch].waves - 1 : S.wave > 0 && (S.wave + 1) % 10 === 0;
 const isCaptainWave = () => S.mode === 'A' ? S.ch > 0 && S.ch < 4 && S.wave === CHAPTERS[S.ch].waves - 1 : (S.wave + 1) % 10 === 5;
 function planRaid() {
-  const lv = Math.max(1, Math.round((raidLv() + Math.min(5, fieldMons().length / 45)) * DIFFS[S.diff].m * (1 - Math.min(.6, (S.mercy || 0) * .12)))), w = S.mode === 'A' ? S.ch * 2 + S.wave : S.wave; let np = 1;
-  if (w >= 2 && Math.random() < .45) np++; if (w >= 5 && Math.random() < .55) np++; if (w >= 8 && Math.random() < .4) np++; if (w >= 12 && Math.random() < .5) np++; if (w >= 17 && Math.random() < .6) np++; const crowd = fieldMons().length; if (crowd > 60) np += Math.min(3, Math.floor(crowd / 80 + Math.random())); np = Math.min(7, np); // にぎやかなほど、うわさを聞いた隊が増える
+  const D = DIFFS[S.diff], more = q => Math.random() < q + D.p, lv = Math.max(1, Math.round((raidLv() + (S.heat || 0) + Math.min(5, fieldMons().length / 30)) * DIFFS[S.diff].m * (1 - Math.min(.6, (S.mercy || 0) * .15)))), w = S.mode === 'A' ? S.ch * 2 + S.wave : S.wave; let np = 1;
+  if (w >= 2 && more(.45)) np++; if (w >= 4 && more(.45)) np++; if (w >= 7 && more(.4)) np++; if (w >= 11 && more(.45)) np++; if (w >= 16 && more(.5)) np++; const crowd = fieldMons().length; if (crowd > 60) np += Math.min(3, Math.floor(crowd / 80 + Math.random())); np = Math.min(7, np); // にぎやかなほど、うわさを聞いた隊が増える
   const ps = [];
   for (let i = 0; i < np; i++) {
     let n = w === 0 ? 2 : ri(2, w < 3 ? 3 : 4); if (np > 2 && w < 12) n = Math.min(n, 3);
@@ -305,19 +323,23 @@ function removeHero(h) {
   }
 }
 function killHero(h, by) {
-  if (h.dead) return; h.dead = 1; h.hp = 0; const g = 5 + h.lv; S.nut += g; H.fx('soul', { x: h.x, y: h.y, v: g }); H.sfx('down');
+  if (h.dead) return; h.dead = 1; h.hp = 0; const g = 4 + Math.round(h.lv * .7); S.nut += g; H.fx('soul', { x: h.x, y: h.y, v: g }); H.sfx('down');
   const x = Math.round(h.x), y = Math.round(h.y);
   for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const t = tile(x + i, y + j); if (t && t.t === T.DIRT) t.n = Math.min(9, t.n + 2); }
   if (Math.random() < .5) { const t = tile(x, y); hatch(mkMon(eggFor({ n: 3 + ri(0, 6), z: t ? t.z : 0 }, x, y), Math.max(1, Math.floor(h.lv / 4))), x, y); }
   if (S.raid) { S.raid.kill++; if (HEROES[h.sp].legend) { S.raid.legend = 1; H.stat('legend'); } } H.stat('kill'); removeHero(h);
 }
+/* 早く撃退するほど評判が広まり、つぎの勇者のレベルが上がる。手こずると落ち着く。最後の隊が入ってからの時間で見る */
+const HEAT_MAX = () => S.mode === 'A' ? 3 + S.ch * 1.5 : 5 + S.wave * .4;
+function heatUp(r) { const last = Math.max(0, ...S.plan.map(p => p.at)), t = Math.round(r.t - last), v = t < 25 ? 1.5 : t < 40 ? 1 : t < 55 ? .5 : t < 90 ? 0 : -.5, old = S.heat; S.heat = clamp(S.heat + v, 0, HEAT_MAX()); r.sec = Math.max(0, t); r.heat = S.heat - old; }
 /* 負けたあとのやり直し：準備時間は全部戻り、負けるほど助けが増える(詰み防止) */
 function retryFrom(s) {
-  applyState(s); S.mercy = (S.mercy || 0) + 1; S.nut += 12 + S.mercy * 6; S.dig = digMax(); S.maou.hp = maouMax(); S.maou.mp = maouMp();
+  applyState(s); S.mercy = (S.mercy || 0) + 1; S.heat *= .5; S.nut += 12 + S.mercy * 6; S.dig = digMax(); S.maou.hp = maouMax(); S.maou.mp = maouMp();
+  const few = 6 - fieldMons().length - S.stock.length; for (let i = 0; i < few; i++) S.stock.push(mkMon(pick(['koke', 'ishi', 'mogura', 'homushi']), 1 + Math.floor(raidLv() / 3), 1)); // 助っ人
   S.phase = 'prep'; S.prep = S.prepMax = 90; S.evT = -1; S.plan = planRaid(); H.save();
 }
 function endRaid() {
-  const r = S.raid; S.wave++; S.mercy = 0; const gain = 5 + S.wave; S.mana += gain; r.gain = gain; S.units = S.units.filter(u => u.kind !== 'demon');
+  const r = S.raid; heatUp(r); S.wave++; S.mercy = 0; const gain = 5 + S.wave; S.mana += gain; r.gain = gain; S.units = S.units.filter(u => u.kind !== 'demon');
   S.maou.mp = maouMp(); S.stats = S.stats || {};
   if (r.kill + r.cap > 0) { H.ach('first'); if (!r.monHit) H.ach('trap'); else if (!r.nonKoke) H.ach('koke'); }
   H.sfx('win'); H.raidEnd(r); S.raid = null;
@@ -327,7 +349,7 @@ function nextChapter() {
   S.units.forEach(u => { if (u.kind === 'mon' || u.kind === 'thrall') S.stock.push(u); });
   S.stock.sort((a, b) => (b.kind === 'thrall') - (a.kind === 'thrall') || (b.fav || 0) - (a.fav || 0) || stat(b).hp + stat(b).atk * 4 - stat(a).hp - stat(a).atk * 4); S.stock.length = Math.min(S.stock.length, 16);
   const back = S.tiles.reduce((n, t) => n + (t.fac ? Math.floor(FAC[t.fac.k].cost * .5) : 0), 0);
-  newState('A', S.ch + 1, { stock: S.stock, skills: S.skills, nid: S.nid, nut: Math.min(120, S.nut + back) + 20, mana: S.mana + 8, caps: [], tut: 99, relic: S.relic }, S.diff);
+  newState('A', S.ch + 1, { stock: S.stock, skills: S.skills, nid: S.nid, nut: Math.min(120, S.nut + back) + 20, mana: S.mana + 8, caps: [], tut: 99, relic: S.relic, heat: S.heat * .5, nobreed: S.nobreed }, S.diff);
 }
 
 /* ---------- 道さがし ---------- */
@@ -391,7 +413,7 @@ function slowTick(dt) {
   S.fluidT += dt; if (S.fluidT >= 1) { S.fluidT = 0; fluids(); }
   for (let i = 0; i < S.tiles.length; i++) { const f = S.tiles[i].fac; if (!f || f.broken) continue; const x = i % TW, y = (i / TW) | 0; if (f.cd > 0) f.cd -= dt;
     if (f.k === 'spring' || f.k === 'feeder') for (const u of S.units) if (u.side === 'm' && Math.abs(u.x - x) + Math.abs(u.y - y) <= 3) { if (f.k === 'spring') u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .03 * dt); else if (u.kind === 'mon') { u.food = Math.min(100, u.food + 4 * dt); gainXp(u, .1 * dt); } } }
-  for (const u of S.stock.slice()) if (u.kind === 'mon') gainXp(u, .11 * dt * (relic('quilt') ? 2 : 1)); // 手持ちも少しずつ育つ
+  for (const u of S.stock.slice()) if (u.kind === 'mon') gainXp(u, .07 * dt * (relic('quilt') ? 2 : 1)); // 手持ちも少しずつ育つ
   for (const u of S.stock) u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .02 * dt);
   const mons = fieldMons(); if (mons.length >= 30) H.ach('many'); if (mons.length >= 100) H.ach('wide');
   for (const u of mons) ecology(u, dt, mons);
@@ -405,6 +427,13 @@ function fluids() {
       if (t.fl === ty) q.push(j); else { t.fl = 0; s.src--; done = true; H.map(); H.fx('steam', { x, y }); H.sfx('steam'); for (const u of heroes()) if (dist(u, { x, y }) < 2.6) hurt(u, 14 + raidLv() * 2, null, '罠'); break; } }
   }
 }
+/* 増えるのは食べたあとだけ。虫と牙はほかの魔物を、苔や茸は土の養分を、決まった回数食べると子を産む */
+const MEALS = { soil: 3, bug: 2, meat: 2 }, LINE_MAX = () => Math.min(50, Math.round(monCap() * .3)); // 同じ系統が増えるのはここまで
+function spawnFrom(u, x, y, mons) {
+  if (mons.filter(m => m !== u && Math.abs(m.x - u.x) < 2.5 && Math.abs(m.y - u.y) < 2.5).length >= 5 || mons.reduce((n, m) => n + (rootSp(m.sp) === rootSp(u.sp) ? 1 : 0), 0) >= LINE_MAX()) return; // こみ合った場所では増えない
+  u.meal = 0; const n = 1 + (Math.random() < (nearFac(x, y, 'nest', 4) ? .5 : 0) + (has('mon3') ? .25 : 0) ? 1 : 0);
+  for (let i = 0; i < n && mons.length < monCap(); i++) { const c = mkMon(rootSp(u.sp), 1, u.q); c.food = 50; putUnit(c, x, y); mons.push(c); } H.fx('heart', u);
+}
 /* 生態系：食べる・飢える・増える */
 function ecology(u, dt, mons) {
   const d = SPECIES[u.sp], x = Math.round(u.x), y = Math.round(u.y); u.age += dt; if (d.ab === 'regen') u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .015 * dt * 2);
@@ -413,12 +442,9 @@ function ecology(u, dt, mons) {
   if (d.ab === 'till' && Math.random() < .12) { const t = tile(x + ri(-2, 2), y + ri(-2, 2)); if (t && t.t === T.DIRT && t.n < 9) t.n++; }
   if (d.food === 'none') { gainXp(u, .04 * dt); return; }
   u.food -= dt * (d.food === 'soil' ? .5 : .75);
-  if (d.food === 'soil' && u.food < 85) { let best = null; for (const e of D4) { const t = tile(x + e[0], y + e[1]); if (t && t.t === T.DIRT && t.n > 0 && (!best || t.n > best.n)) best = t; } if (best && Math.random() < .3) { best.n--; u.food += 24; gainXp(u, .8); } else if (tile(x, y).fl === 1 && d.el === '水') u.food += dt; }
+  if (d.food === 'soil' && u.food < 85) { let best = null; for (const e of D4) { const t = tile(x + e[0], y + e[1]); if (t && t.t === T.DIRT && t.n > 0 && (!best || t.n > best.n)) best = t; } if (best && Math.random() < .3) { best.n--; u.food += 24; u.meal = (u.meal || 0) + 1; gainXp(u, .8); } else if (tile(x, y).fl === 1 && d.el === '水') u.food += dt; }
+  if (S.phase === 'prep' && (u.meal || 0) >= MEALS[d.food] && !S.nobreed[u.sp] && mons.length < monCap()) spawnFrom(u, x, y, mons);
   if (u.food <= 0) { u.food = 0; u.hp -= stat(u).hp * .025 * dt; }
-  if (S.phase === 'prep' && u.food > 60 && u.age > 20 && mons.length < monCap() && Math.random() < (d.food === 'soil' ? .024 : .013) * (has('mon3') ? 1.3 : 1) * dt * 2 * (nearFac(x, y, 'nest', 4) ? 2.2 : 1)) {
-    const lim = Math.min(120, monCap() * (d.food === 'soil' ? .4 : .22)), same = mons.reduce((n, m) => n + (rootSp(m.sp) === rootSp(u.sp) ? 1 : 0), 0);
-    if (same < lim) { const c = mkMon(rootSp(u.sp), 1, u.q); c.food = 50; putUnit(c, x, y); u.food -= 35; u.age = 0; mons.push(c); H.fx('heart', u); }
-  }
 }
 function nearFac(x, y, k, r) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const t = tile(x + i, y + j); if (facOk(t) && t.fac.k === k) return t; } return null; }
 
@@ -470,7 +496,7 @@ function stepMon(u, dt) {
   /* 狩り */
   if (u.kind === 'mon' && u.food < 42 && S.phase === 'prep' && (d.food === 'bug' || d.food === 'meat')) {
     const prey = S.units.filter(v => v !== u && v.kind === 'mon' && !v.fav && (TIER1.includes(v.sp) || (d.food === 'meat' && v.sp === 'homushi')) && dist(u, v) < 6).sort((a, b) => dist(u, a) - dist(u, b))[0];
-    if (prey) { if (dist(u, prey) < 1.1) { if (u.cd <= 0) { S.units = S.units.filter(v => v !== prey); u.food = Math.min(100, u.food + 45); u.cd = 2; gainXp(u, 5 + prey.lv); H.fx('puff', prey); H.fx('heart', u); } return; }
+    if (prey) { if (dist(u, prey) < 1.1) { if (u.cd <= 0) { S.units = S.units.filter(v => v !== prey); u.food = Math.min(100, u.food + 45); u.meal = (u.meal || 0) + 1; u.cd = 2; gainXp(u, 5 + prey.lv); H.fx('puff', prey); H.fx('heart', u); } return; }
       if (u.x === u.tx && u.y === u.ty) { const f = multiField([prey], 8); let b = null, bv = f[idx(u.x, u.y)]; for (const e of D4) if (isFloor(u.x + e[0], u.y + e[1]) && f[idx(u.x + e[0], u.y + e[1])] < bv) { bv = f[idx(u.x + e[0], u.y + e[1])]; b = [u.x + e[0], u.y + e[1]]; } if (b) { u.tx = b[0]; u.ty = b[1]; } }
       if (u.x !== u.tx || u.y !== u.ty) { walk(u, dt, () => null, 1.1); return; } }
   }

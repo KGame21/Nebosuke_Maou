@@ -94,6 +94,9 @@ main{flex:1;display:flex;min-height:0}
 #btLog{height:9.4em;overflow:hidden;margin-top:6px;padding:4px 8px;background:var(--bg);border:2px solid var(--line);line-height:1.45}
 .cmds{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:6px}.cmds small{display:block}
 @media(prefers-reduced-motion:reduce){#toast,#guide{transition:none}}
+
+.ptabs button{white-space:nowrap}#app.sm .ptabs{flex:1}#app.sm .ptabs button{flex:1 1 0;min-width:0;padding:3px 0!important}#app.sm .head h2:empty{display:none}.acts .k2{grid-column:span 2}
+.tight button{padding-left:0!important;padding-right:0!important;white-space:nowrap}#app.sm .tight button{min-height:26px;padding-top:2px!important;padding-bottom:2px!important}
 </style>
 </head>
 <body>
@@ -233,9 +236,9 @@ const FAC = {
   wall:   { n: '強化した壁', g: '施設', cost: 3, hp: 1, ch: 1, d: '土の壁を固め、勇者に掘られにくくする。なぞって続けて作れる。2回まで重ねられる。' },
   prison: { n: '牢屋', g: '施設', cost: 14, hp: 70, ch: 1, d: '2人まで入る。魔力を吸い取る。こわされると逃げられる。' },
   altar:  { n: '融合の祭壇', g: '施設', cost: 10, hp: 50, ch: 1, d: '1つあれば、魔物を融合できる。' },
-  nest:   { n: '巣', g: '施設', cost: 12, hp: 40, ch: 1, d: '近くの魔物が増えやすくなる。' },
+  nest:   { n: '巣', g: '施設', cost: 12, hp: 40, ch: 1, d: '近くの魔物が、一度に2匹生まれることがある。' },
   spring: { n: '回復の泉', g: '施設', cost: 16, hp: 50, ch: 2, d: '近くの魔物の傷をいやす。' },
-  feeder: { n: 'エサ場', g: '施設', cost: 14, hp: 40, ch: 3, d: '近くの魔物の空腹を満たし、少しずつ育てる。' },
+  feeder: { n: 'エサ場', g: '施設', cost: 14, hp: 40, ch: 3, d: '近くの魔物の空腹を満たし、少しずつ育てる。満腹の魔物は狩りをしないので、増えにくくなる。' },
   chest:  { n: 'ニセ宝箱', g: '仕掛け', cost: 10, hp: 5, ch: 2, d: '勇者をおびき寄せて、がぶり。よくばりには特に効く。' },
   sign:   { n: 'うそ看板', g: '仕掛け', cost: 8, hp: 5, ch: 2, d: '通ったパーティを寄り道させる。' },
   door:   { n: '隠し扉', g: '仕掛け', cost: 8, hp: 30, ch: 3, d: '勇者には壁に見える。魔物は通れる。' },
@@ -245,6 +248,8 @@ const FAC = {
 const DECOS = { d_rug: ['じゅうたん', 3, 'ふかふかで、つい寝ころびたくなる。'], d_candle: ['ろうそく立て', 3, 'やさしい明かり。'], d_plant: ['観葉ゴケ', 3, '毎日すこしずつ伸びている気がする。'], d_shelf: ['本棚', 5, 'ほとんどが眠り方の本。'], d_doll: ['ぬいぐるみ', 4, '名前はまだない。'], d_vase: ['花びん', 4, '地上から飛んできた花。'], d_paint: ['風景画', 4, 'ネムルがかいた「地上のよく晴れた日」。'], d_clock: ['大きな時計', 5, 'いつも昼寝の時間をさしている。'] };
 for (const k in DECOS) FAC[k] = { n: DECOS[k][0], g: '飾り', cost: DECOS[k][1], hp: 1, ch: 1, deco: 1, d: DECOS[k][2] };
 for (const k in RELICS) FAC['r_' + k] = { n: RELICS[k].n, g: '家宝', cost: 0, hp: 1, ch: 1, deco: 1, relic: k, d: RELICS[k].d + '。寝床の部屋に置いている間だけ効く。' };
+/* 同時に置ける数。ストーリーは章ごと、エンドレスは土地が広がるごとに増える */
+const FAC_LIM = { nest: [1, 1, 2, 2, 3], feeder: [1, 1, 1, 2, 3], spring: [1, 1, 2, 2, 3], altar: [1, 1, 1, 1, 1], prison: [2, 3, 4, 5, 6], chest: [1, 2, 2, 3, 4], sign: [1, 1, 2, 2, 3], door: [1, 1, 2, 3, 4], warp: [1, 1, 1, 2, 3] };
 const TRAPS = ['spike', 'sticky', 'cage', 'pit', 'poison', 'chest', 'warp'];
 
 const SKILLS = {
@@ -254,7 +259,7 @@ const SKILLS = {
   dig4: { b: '掘る', n: '実りの土', c: 38, r: 'dig3', d: '土の養分が早く戻る' },
   mon1: { b: '魔物', n: 'たくましい体', c: 10, d: '魔物のHP +20%' },
   mon2: { b: '魔物', n: 'するどい牙', c: 18, r: 'mon1', d: '魔物の攻撃 +20%' },
-  mon3: { b: '魔物', n: '大家族', c: 26, r: 'mon2', d: '魔物が増えやすくなる。ストーリーでは上限も+30' },
+  mon3: { b: '魔物', n: '大家族', c: 26, r: 'mon2', d: '一度に2匹生まれやすくなる。ストーリーでは上限も+30' },
   mon4: { b: '魔物', n: '早熟', c: 38, r: 'mon3', d: 'もらえる経験 1.5倍' },
   trap1: { b: '罠', n: '職人の手', c: 8, d: '罠のダメージ +40%' },
   trap2: { b: '罠', n: 'がんじょう作り', c: 16, r: 'trap1', d: '罠と施設の丈夫さ +50%' },
@@ -276,14 +281,14 @@ const SKILLS = {
 
 const CHAPTERS = [
   { n: '第1章　はじまりの土', waves: 3, lv: 1, z: [0], story: '地底で昼寝をしていた魔王ネムルの寝床に、勇者たちが押しかけてきた。静かな昼寝を取り戻すため、ダンジョンづくりが始まる。' },
-  { n: '第2章　水音の洞', waves: 3, lv: 3, z: [0, 1, 4], water: 4, story: '引っ越し先は、水のしたたる洞くつ。水脈のそばを掘ると、水が通路へ流れこむ。' },
-  { n: '第3章　胞子の森', waves: 4, lv: 5, z: [0, 1, 3, 4], water: 2, story: '茸のただよう森の下。眠りも毒も、ここでは味方になる。' },
-  { n: '第4章　灼ける底', w: 40, h: 24, waves: 4, lv: 8, z: [0, 2, 3, 4], lava: 4, story: '溶岩の明かりがまぶしくて眠れない。けれど、火の魔物には楽園だ。' },
-  { n: '終章　伝説の夜', w: 48, h: 28, waves: 5, lv: 11, z: [0, 1, 2, 3, 4], water: 2, lava: 2, legend: 1, story: '地上に伝説の勇者が現れた。今夜を守りきれば、好きなだけ眠れる。' },
+  { n: '第2章　水音の洞', waves: 3, lv: 4, z: [0, 1, 4], water: 4, story: '引っ越し先は、水のしたたる洞くつ。水脈のそばを掘ると、水が通路へ流れこむ。' },
+  { n: '第3章　胞子の森', waves: 4, lv: 7, z: [0, 1, 3, 4], water: 2, story: '茸のただよう森の下。眠りも毒も、ここでは味方になる。' },
+  { n: '第4章　灼ける底', w: 40, h: 24, waves: 4, lv: 11, z: [0, 2, 3, 4], lava: 4, story: '溶岩の明かりがまぶしくて眠れない。けれど、火の魔物には楽園だ。' },
+  { n: '終章　伝説の夜', w: 48, h: 28, waves: 5, lv: 15, z: [0, 1, 2, 3, 4], water: 2, lava: 2, legend: 1, story: '地上に伝説の勇者が現れた。今夜を守りきれば、好きなだけ眠れる。' },
 ];
 
 /* 難しさ：勇者のレベルにかける倍率 */
-const DIFFS = { easy: { n: 'やさしい', m: .75, d: '勇者が弱め' }, normal: { n: 'ふつう', m: 1, d: 'はじめてでも大丈夫' }, hard: { n: 'むずかしい', m: 1.25, d: '勇者が強め' } };
+const DIFFS = { easy: { n: 'やさしい', m: .8, s: .9, p: 0, d: '勇者が弱め' }, normal: { n: 'ふつう', m: 1.15, s: 1.15, p: .15, d: '手ごたえのある標準' }, hard: { n: 'むずかしい', m: 1.35, s: 1.3, p: .25, d: '腕に自信のある人向け' } };
 
 const ACHS = {
   first: { n: '寝床の番人', d: 'はじめて襲撃を退けた', look: 'moss' },
@@ -582,7 +587,7 @@ const facOk = t => t && t.fac && !t.fac.broken;
 /* ---------- 新しいゲーム・地形 ---------- */
 function setMapSize(w, h) { TW = w; TH = h; ENT.x = w >> 1; _relV = _rchV = -1; _rtK = ''; _pf.clear(); _pfVer = -1; H.newMap(); }
 /* セーブを読みこむ(古いセーブにも対応) */
-function applyState(s) { S = s; S.w = S.w || 32; S.h = S.h || 20; S.relic = S.relic || {}; S.diff = S.diff || 'normal'; S.jar = S.jar || { w: 0, l: 0 }; setMapSize(S.w, S.h); }
+function applyState(s) { S = s; S.w = S.w || 32; S.h = S.h || 20; S.relic = S.relic || {}; S.diff = S.diff || 'normal'; S.jar = S.jar || { w: 0, l: 0 }; S.heat = S.heat || 0; S.nobreed = S.nobreed || {}; setMapSize(S.w, S.h); }
 const mapSpec = (mode, ch) => mode === 'A' ? CHAPTERS[ch] : { z: [0, 1, 2, 3, 4], water: 3, lava: 2, w: 56, h: 32 };
 /* 寝床の部屋：寝床から3マス以内の通路。飾りと家宝はここに置く。家宝は置いている間だけ効く */
 const inRoom = (x, y) => isFloor(x, y) && Math.abs(x - S.maou.x) <= 3 && Math.abs(y - S.maou.y) <= 3;
@@ -593,7 +598,7 @@ const reach = () => { if (_rchV !== S.ver) { _rchV = S.ver; _rch = multiField([E
 const sealed = () => reach()[idx(S.maou.x, S.maou.y)] >= 999;
 function newState(mode, ch = 0, carry = null, diff = 'normal') {
   const spec = mapSpec(mode, ch); setMapSize(spec.w || 32, spec.h || 20);
-  S = { w: TW, h: TH, relic: {}, jar: { w: 0, l: 0 }, diff, v: 1, mode, ch, wave: 0, time: 0, phase: 'prep', prep: 0, prepMax: 0, tiles: [], units: [], stock: [], caps: [], nut: 30, mana: 6, dig: 40, skills: {},
+  S = { w: TW, h: TH, relic: {}, jar: { w: 0, l: 0 }, heat: 0, nobreed: {}, diff, v: 1, mode, ch, wave: 0, time: 0, phase: 'prep', prep: 0, prepMax: 0, tiles: [], units: [], stock: [], caps: [], nut: 30, mana: 6, dig: 40, skills: {},
     maou: { x: ENT.x, y: 6, hp: 60, mp: 10, carry: 0 }, parties: [], pend: [], nid: 1, freeCd: 0, evT: 0, plan: null, raid: null, fluidT: 0, tick: 0, ver: 1, won: 0, tut: 0 };
   if (carry) Object.assign(S, carry);
   genMap(spec);
@@ -643,13 +648,13 @@ const unitName = u => u.name || unitDef(u).n;
 const unitSpr = u => u.kind === 'mon' || u.kind === 'demon' ? u.sp : HEROES[u.sp].spr;
 function stat(u) {
   const d = unitDef(u), hero = u.kind === 'hero' || u.kind === 'thrall';
-  const g = hero ? (1 + (u.lv - 1) * (d.legend ? .05 : .115)) * (d.legend ? 1 - Math.min(.5, (S.mercy || 0) * .1) : 1) : 1 + (u.lv - 1) * .12 + (u.q || 0) * .08;
+  const g = hero ? (1 + (u.lv - 1) * (d.legend ? .05 : .115)) * (d.legend ? 1 - Math.min(.5, (S.mercy || 0) * .1) : 1) * (u.side === 'h' ? DIFFS[S.diff].s : 1) : 1 + (u.lv - 1) * .12 + (u.q || 0) * .08;
   const m = u.side === 'm';
   return { hp: Math.round(d.hp * g * (m && has('mon1') ? 1.2 : 1)), atk: d.atk * g * (m && has('mon2') ? 1.2 : 1) * (m && relic('drum') ? 1.12 : 1), def: d.def * (1 + (g - 1) * .6), spd: d.spd, rng: d.rng };
 }
 /* ストーリーは章ごとに上限が上がる。エンドレスは事実上なし(動作が重くならないための400匹だけ) */
 const monCap = () => S.mode === 'A' ? [40, 60, 90, 140, 200][S.ch] + (has('mon3') ? 30 : 0) : 400;
-const STOCK_CAP = 40;
+const STOCK_CAP = 120;
 const fieldMons = () => S.units.filter(u => u.kind === 'mon');
 const xpNeed = lv => 8 + lv * 7;
 function gainXp(u, v) {
@@ -676,6 +681,13 @@ function recall(u) {
   if (S.phase === 'raid') return '襲撃中は戻せないよ'; if (S.stock.length >= STOCK_CAP) return '手持ちがいっぱい';
   S.units = S.units.filter(v => v !== u); S.stock.push(u); return '';
 }
+/* 種類ごとの管理：まとめて手持ちへ・まとめて置く。動かした数か、できない理由を返す */
+const ofKind = (l, sp) => l.filter(u => u.kind === 'mon' && u.sp === sp);
+function recallKind(sp, part = 1) {
+  if (S.phase === 'raid') return '襲撃中は戻せないよ'; const all = ofKind(S.units, sp).sort((a, b) => b.lv - a.lv), l = all.slice(0, Math.ceil(all.length * part)); if (!l.length) return 'ダンジョンにはいないよ';
+  let n = 0; for (const u of l) { if (S.stock.length >= STOCK_CAP) break; S.stock.push(u); n++; } if (!n) return '手持ちがいっぱい'; const gone = new Set(l.slice(0, n)); S.units = S.units.filter(u => !gone.has(u)); H.sfx('place'); return n;
+}
+function placeKind(sp, spots) { let n = 0, e = '手持ちにはいないよ'; for (const u of ofKind(S.stock, sp)) { const p = pick(spots); e = placeStock(u.id, p.x, p.y); if (e) { if (!n) return e; break; } n++; } return n || e; }
 function feed(u) { if (S.nut < 5) return '養分が足りないよ(5必要)'; S.nut -= 5; u.food = 100; u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .4); gainXp(u, 9); H.sfx('eat'); return ''; }
 /* 土から生まれた魔物は、その場で暮らし始める。いっぱいなら手持ちへ */
 function hatch(u, x, y) { if (isFloor(x, y) && y > 1 && fieldMons().length < monCap()) { putUnit(u, x, y); return true; } return addStock(u); }
@@ -692,10 +704,11 @@ function breedResult(a, b) {
   const r = RECIPES.find(r => (r[0] === p && r[1] === q) || (r[0] === q && r[1] === p));
   return r ? { sp: r[2], recipe: RECIPES.indexOf(r) } : { sp: (a.lv >= b.lv ? a : b).sp, recipe: -1 };
 }
+const breedCost = (a, b) => 8 + Math.floor((a.lv + b.lv) / 2) * 2 + (LINE[a.sp] || !BASE_BIRTH.includes(a.sp) ? 6 : 0) + (LINE[b.sp] || !BASE_BIRTH.includes(b.sp) ? 6 : 0); // 強い親ほど高い
 function breed(a, b) {
-  if (!hasAltar()) return { err: '融合の祭壇が必要だよ' }; const out = [a, b].filter(u => S.units.includes(u)); if (out.length && S.phase === 'raid') return { err: '襲撃中は、手持ちの魔物だけ融合できるよ' }; if (S.nut < 8) return { err: '養分が8必要だよ' };
+  if (!hasAltar()) return { err: '融合の祭壇が必要だよ' }; const out = [a, b].filter(u => S.units.includes(u)); if (out.length && S.phase === 'raid') return { err: '襲撃中は、手持ちの魔物だけ融合できるよ' }; if (S.nut < breedCost(a, b)) return { err: `養分が${breedCost(a, b)}必要だよ` };
   if (a.lv < 2 || b.lv < 2) return { err: '親はどちらもレベル2以上が必要だよ' };
-  const r = breedResult(a, b); S.nut -= 8; S.stock = S.stock.filter(u => u !== a && u !== b); S.units = S.units.filter(u => u !== a && u !== b);
+  const r = breedResult(a, b); S.nut -= breedCost(a, b); S.stock = S.stock.filter(u => u !== a && u !== b); S.units = S.units.filter(u => u !== a && u !== b);
   const u = mkMon(r.sp, Math.max(1, Math.round(Math.max(a.lv, b.lv) * .6 + Math.min(a.lv, b.lv) * .15)), Math.min(10, Math.max(a.q, b.q) + 1));
   if (out.length) putUnit(u, Math.round(out[0].x), Math.round(out[0].y)); else S.stock.push(u); if (r.recipe >= 0) H.stat('breed', r.sp); H.sfx('evo'); return { u, recipe: r.recipe };
 }
@@ -723,11 +736,15 @@ function dig(x, y) {
   setFloor(x, y); if (u && !hatch(u, x, y)) u = null; H.sfx('dig'); H.fx('dig', { x, y }); if (u) { H.fx('egg', { x, y, sp: u.sp }); H.sfx('birth'); } return '';
 }
 const facMax = k => Math.round(FAC[k].hp * (has('trap2') ? 1.5 : 1));
+/* 設置数の上限 */
+const facStage = () => S.mode === 'A' ? S.ch : Math.min(4, 2 + GROW.filter(g => TW >= g[1]).length - 1);
+const facLim = k => FAC_LIM[k] ? FAC_LIM[k][facStage()] : Infinity, facCount = k => S.tiles.reduce((n, t) => n + (facOk(t) && t.fac.k === k ? 1 : 0), 0);
+const facFull = k => facCount(k) >= facLim(k);
 const facUnlocked = k => S.mode !== 'A' || FAC[k].ch <= S.ch + 1;
 function build(k, x, y) {
   const t = tile(x, y); if (k === 'wall') return reinforce(x, y); if (!isFloor(x, y)) return '通路にしか作れないよ'; if (FAC[k].deco && !inRoom(x, y)) return '飾りは寝床の部屋(寝床から3マス以内)に置いてね'; if (FAC[k].relic && (!S.relic[FAC[k].relic] || relic(FAC[k].relic))) return relic(FAC[k].relic) ? 'その家宝は、もう飾ってあるよ' : 'まだ持っていない家宝だよ'; if (y <= 1) return '入口のすぐ前には作れないよ'; if (facOk(t)) return 'もう何かあるよ';
   if (x === S.maou.x && y === S.maou.y) return '魔王の寝床だよ'; if (S.units.some(u => u.kind === 'hero' && Math.round(u.x) === x && Math.round(u.y) === y)) return '勇者がいるよ';
-  if (S.nut < FAC[k].cost) return '養分が足りないよ'; S.nut -= FAC[k].cost; if (t.fac) S.nut += scrap(t.fac.k); t.fac = { k, hp: facMax(k), cd: 0 }; S.ver++; H.sfx('build'); return '';
+  if (facFull(k)) return `${FAC[k].n}は${facLim(k)}つまで。古いものを撤去すれば作れるよ`; if (S.nut < FAC[k].cost) return '養分が足りないよ'; S.nut -= FAC[k].cost; if (t.fac) S.nut += scrap(t.fac.k); t.fac = { k, hp: facMax(k), cd: 0 }; S.ver++; H.sfx('build'); return '';
 }
 /* 壁の強化(2段階) */
 const RF_COST = [3, 5];
@@ -745,11 +762,17 @@ function scoop(x, y) {
 function pour(x, y, k) { const t = tile(x, y); if (S.phase === 'raid') return '襲撃中は流せないよ'; if (!isFloor(x, y)) return '通路に流してね'; if (y < 3 || inRoom(x, y)) return y < 3 ? '入口のすぐ前には流せないよ' : '寝床がぬれちゃうよ！'; if (t.fl) return 'もう流れているよ'; if (S.jar[k] < 1) return k === 'w' ? '水がないよ。先に「くむ」でためよう' : '溶岩がないよ。先に「くむ」でためよう'; S.jar[k]--; t.fl = k === 'w' ? 1 : 2; H.map(); H.sfx('steam'); return ''; }
 const scrap = k => Math.floor(FAC[k].cost * .25);
 const rebuildCost = k => Math.ceil(FAC[k].cost * (has('trap4') ? .3 : .6));
-function rebuild(x, y) { const t = tile(x, y), c = rebuildCost(t.fac.k); if (S.phase === 'raid') return '襲撃が終わってから直そう'; if (S.nut < c) return '養分が足りないよ'; S.nut -= c; t.fac = { k: t.fac.k, hp: facMax(t.fac.k), cd: 0 }; S.ver++; H.sfx('build'); return ''; }
+function rebuild(x, y) { const t = tile(x, y), c = rebuildCost(t.fac.k); if (S.phase === 'raid') return '襲撃が終わってから直そう'; if (t.fac.broken && facFull(t.fac.k)) return `${FAC[t.fac.k].n}は${facLim(t.fac.k)}つまでだよ`; if (S.nut < c) return '養分が足りないよ'; S.nut -= c; t.fac = { k: t.fac.k, hp: facMax(t.fac.k), cd: 0 }; S.ver++; H.sfx('build'); return ''; }
 function clearFac(x, y) {
   const t = tile(x, y); if (!t || !t.fac) return 'そこに片付けるものはないよ'; if (S.phase === 'raid' && !t.fac.broken) return '襲撃中に片付けられるのは、がれきだけだよ';
   if (t.fac.k === 'prison' && !t.fac.broken && S.caps.length > prisonRoom() - 2) return '捕虜が入っているよ';
   S.nut += Math.floor(FAC[t.fac.k].cost * (t.fac.broken ? .25 : FAC[t.fac.k].deco ? 1 : .5)); t.fac = null; S.ver++; H.sfx('dig'); return '';
+}
+/* 撤去：施設・罠・飾り・がれき・強化した壁を取りのぞく。半分の養分が戻る(飾りは全部) */
+const canRemove = t => !!t && (!!t.fac || (t.t === T.DIRT && !!t.rf));
+function removeAt(x, y) {
+  const t = tile(x, y); if (!canRemove(t)) return '撤去できるものを押してね'; if (t.fac) return clearFac(x, y); if (S.phase === 'raid') return '襲撃中は撤去できないよ';
+  S.nut += Math.floor((RF_COST[0] + (t.rf > 1 ? RF_COST[1] : 0)) / 2); delete t.rf; S.ver++; H.map(); H.sfx('dig'); return '';
 }
 /* ---------- 直す・埋める ---------- */
 const eachTile = f => S.tiles.forEach((t, i) => f(t, i % TW, (i / TW) | 0));
@@ -816,13 +839,13 @@ function capture(h, how) {
 /* ---------- 襲撃 ---------- */
 function raidLv() {
   if (S.mode === 'A') return CHAPTERS[S.ch].lv + S.wave + Math.floor(S.time / 240);
-  return 1 + Math.floor(S.time / 110) + Math.floor(S.wave * .7);
+  return 1 + Math.floor(S.time / 150) + Math.floor(S.wave * .8);
 }
 const isLegendWave = () => S.mode === 'A' ? !!CHAPTERS[S.ch].legend && S.wave === CHAPTERS[S.ch].waves - 1 : S.wave > 0 && (S.wave + 1) % 10 === 0;
 const isCaptainWave = () => S.mode === 'A' ? S.ch > 0 && S.ch < 4 && S.wave === CHAPTERS[S.ch].waves - 1 : (S.wave + 1) % 10 === 5;
 function planRaid() {
-  const lv = Math.max(1, Math.round((raidLv() + Math.min(5, fieldMons().length / 45)) * DIFFS[S.diff].m * (1 - Math.min(.6, (S.mercy || 0) * .12)))), w = S.mode === 'A' ? S.ch * 2 + S.wave : S.wave; let np = 1;
-  if (w >= 2 && Math.random() < .45) np++; if (w >= 5 && Math.random() < .55) np++; if (w >= 8 && Math.random() < .4) np++; if (w >= 12 && Math.random() < .5) np++; if (w >= 17 && Math.random() < .6) np++; const crowd = fieldMons().length; if (crowd > 60) np += Math.min(3, Math.floor(crowd / 80 + Math.random())); np = Math.min(7, np); // にぎやかなほど、うわさを聞いた隊が増える
+  const D = DIFFS[S.diff], more = q => Math.random() < q + D.p, lv = Math.max(1, Math.round((raidLv() + (S.heat || 0) + Math.min(5, fieldMons().length / 30)) * DIFFS[S.diff].m * (1 - Math.min(.6, (S.mercy || 0) * .15)))), w = S.mode === 'A' ? S.ch * 2 + S.wave : S.wave; let np = 1;
+  if (w >= 2 && more(.45)) np++; if (w >= 4 && more(.45)) np++; if (w >= 7 && more(.4)) np++; if (w >= 11 && more(.45)) np++; if (w >= 16 && more(.5)) np++; const crowd = fieldMons().length; if (crowd > 60) np += Math.min(3, Math.floor(crowd / 80 + Math.random())); np = Math.min(7, np); // にぎやかなほど、うわさを聞いた隊が増える
   const ps = [];
   for (let i = 0; i < np; i++) {
     let n = w === 0 ? 2 : ri(2, w < 3 ? 3 : 4); if (np > 2 && w < 12) n = Math.min(n, 3);
@@ -869,19 +892,23 @@ function removeHero(h) {
   }
 }
 function killHero(h, by) {
-  if (h.dead) return; h.dead = 1; h.hp = 0; const g = 5 + h.lv; S.nut += g; H.fx('soul', { x: h.x, y: h.y, v: g }); H.sfx('down');
+  if (h.dead) return; h.dead = 1; h.hp = 0; const g = 4 + Math.round(h.lv * .7); S.nut += g; H.fx('soul', { x: h.x, y: h.y, v: g }); H.sfx('down');
   const x = Math.round(h.x), y = Math.round(h.y);
   for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const t = tile(x + i, y + j); if (t && t.t === T.DIRT) t.n = Math.min(9, t.n + 2); }
   if (Math.random() < .5) { const t = tile(x, y); hatch(mkMon(eggFor({ n: 3 + ri(0, 6), z: t ? t.z : 0 }, x, y), Math.max(1, Math.floor(h.lv / 4))), x, y); }
   if (S.raid) { S.raid.kill++; if (HEROES[h.sp].legend) { S.raid.legend = 1; H.stat('legend'); } } H.stat('kill'); removeHero(h);
 }
+/* 早く撃退するほど評判が広まり、つぎの勇者のレベルが上がる。手こずると落ち着く。最後の隊が入ってからの時間で見る */
+const HEAT_MAX = () => S.mode === 'A' ? 3 + S.ch * 1.5 : 5 + S.wave * .4;
+function heatUp(r) { const last = Math.max(0, ...S.plan.map(p => p.at)), t = Math.round(r.t - last), v = t < 25 ? 1.5 : t < 40 ? 1 : t < 55 ? .5 : t < 90 ? 0 : -.5, old = S.heat; S.heat = clamp(S.heat + v, 0, HEAT_MAX()); r.sec = Math.max(0, t); r.heat = S.heat - old; }
 /* 負けたあとのやり直し：準備時間は全部戻り、負けるほど助けが増える(詰み防止) */
 function retryFrom(s) {
-  applyState(s); S.mercy = (S.mercy || 0) + 1; S.nut += 12 + S.mercy * 6; S.dig = digMax(); S.maou.hp = maouMax(); S.maou.mp = maouMp();
+  applyState(s); S.mercy = (S.mercy || 0) + 1; S.heat *= .5; S.nut += 12 + S.mercy * 6; S.dig = digMax(); S.maou.hp = maouMax(); S.maou.mp = maouMp();
+  const few = 6 - fieldMons().length - S.stock.length; for (let i = 0; i < few; i++) S.stock.push(mkMon(pick(['koke', 'ishi', 'mogura', 'homushi']), 1 + Math.floor(raidLv() / 3), 1)); // 助っ人
   S.phase = 'prep'; S.prep = S.prepMax = 90; S.evT = -1; S.plan = planRaid(); H.save();
 }
 function endRaid() {
-  const r = S.raid; S.wave++; S.mercy = 0; const gain = 5 + S.wave; S.mana += gain; r.gain = gain; S.units = S.units.filter(u => u.kind !== 'demon');
+  const r = S.raid; heatUp(r); S.wave++; S.mercy = 0; const gain = 5 + S.wave; S.mana += gain; r.gain = gain; S.units = S.units.filter(u => u.kind !== 'demon');
   S.maou.mp = maouMp(); S.stats = S.stats || {};
   if (r.kill + r.cap > 0) { H.ach('first'); if (!r.monHit) H.ach('trap'); else if (!r.nonKoke) H.ach('koke'); }
   H.sfx('win'); H.raidEnd(r); S.raid = null;
@@ -891,7 +918,7 @@ function nextChapter() {
   S.units.forEach(u => { if (u.kind === 'mon' || u.kind === 'thrall') S.stock.push(u); });
   S.stock.sort((a, b) => (b.kind === 'thrall') - (a.kind === 'thrall') || (b.fav || 0) - (a.fav || 0) || stat(b).hp + stat(b).atk * 4 - stat(a).hp - stat(a).atk * 4); S.stock.length = Math.min(S.stock.length, 16);
   const back = S.tiles.reduce((n, t) => n + (t.fac ? Math.floor(FAC[t.fac.k].cost * .5) : 0), 0);
-  newState('A', S.ch + 1, { stock: S.stock, skills: S.skills, nid: S.nid, nut: Math.min(120, S.nut + back) + 20, mana: S.mana + 8, caps: [], tut: 99, relic: S.relic }, S.diff);
+  newState('A', S.ch + 1, { stock: S.stock, skills: S.skills, nid: S.nid, nut: Math.min(120, S.nut + back) + 20, mana: S.mana + 8, caps: [], tut: 99, relic: S.relic, heat: S.heat * .5, nobreed: S.nobreed }, S.diff);
 }
 
 /* ---------- 道さがし ---------- */
@@ -955,7 +982,7 @@ function slowTick(dt) {
   S.fluidT += dt; if (S.fluidT >= 1) { S.fluidT = 0; fluids(); }
   for (let i = 0; i < S.tiles.length; i++) { const f = S.tiles[i].fac; if (!f || f.broken) continue; const x = i % TW, y = (i / TW) | 0; if (f.cd > 0) f.cd -= dt;
     if (f.k === 'spring' || f.k === 'feeder') for (const u of S.units) if (u.side === 'm' && Math.abs(u.x - x) + Math.abs(u.y - y) <= 3) { if (f.k === 'spring') u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .03 * dt); else if (u.kind === 'mon') { u.food = Math.min(100, u.food + 4 * dt); gainXp(u, .1 * dt); } } }
-  for (const u of S.stock.slice()) if (u.kind === 'mon') gainXp(u, .11 * dt * (relic('quilt') ? 2 : 1)); // 手持ちも少しずつ育つ
+  for (const u of S.stock.slice()) if (u.kind === 'mon') gainXp(u, .07 * dt * (relic('quilt') ? 2 : 1)); // 手持ちも少しずつ育つ
   for (const u of S.stock) u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .02 * dt);
   const mons = fieldMons(); if (mons.length >= 30) H.ach('many'); if (mons.length >= 100) H.ach('wide');
   for (const u of mons) ecology(u, dt, mons);
@@ -969,6 +996,13 @@ function fluids() {
       if (t.fl === ty) q.push(j); else { t.fl = 0; s.src--; done = true; H.map(); H.fx('steam', { x, y }); H.sfx('steam'); for (const u of heroes()) if (dist(u, { x, y }) < 2.6) hurt(u, 14 + raidLv() * 2, null, '罠'); break; } }
   }
 }
+/* 増えるのは食べたあとだけ。虫と牙はほかの魔物を、苔や茸は土の養分を、決まった回数食べると子を産む */
+const MEALS = { soil: 3, bug: 2, meat: 2 }, LINE_MAX = () => Math.min(50, Math.round(monCap() * .3)); // 同じ系統が増えるのはここまで
+function spawnFrom(u, x, y, mons) {
+  if (mons.filter(m => m !== u && Math.abs(m.x - u.x) < 2.5 && Math.abs(m.y - u.y) < 2.5).length >= 5 || mons.reduce((n, m) => n + (rootSp(m.sp) === rootSp(u.sp) ? 1 : 0), 0) >= LINE_MAX()) return; // こみ合った場所では増えない
+  u.meal = 0; const n = 1 + (Math.random() < (nearFac(x, y, 'nest', 4) ? .5 : 0) + (has('mon3') ? .25 : 0) ? 1 : 0);
+  for (let i = 0; i < n && mons.length < monCap(); i++) { const c = mkMon(rootSp(u.sp), 1, u.q); c.food = 50; putUnit(c, x, y); mons.push(c); } H.fx('heart', u);
+}
 /* 生態系：食べる・飢える・増える */
 function ecology(u, dt, mons) {
   const d = SPECIES[u.sp], x = Math.round(u.x), y = Math.round(u.y); u.age += dt; if (d.ab === 'regen') u.hp = Math.min(stat(u).hp, u.hp + stat(u).hp * .015 * dt * 2);
@@ -977,12 +1011,9 @@ function ecology(u, dt, mons) {
   if (d.ab === 'till' && Math.random() < .12) { const t = tile(x + ri(-2, 2), y + ri(-2, 2)); if (t && t.t === T.DIRT && t.n < 9) t.n++; }
   if (d.food === 'none') { gainXp(u, .04 * dt); return; }
   u.food -= dt * (d.food === 'soil' ? .5 : .75);
-  if (d.food === 'soil' && u.food < 85) { let best = null; for (const e of D4) { const t = tile(x + e[0], y + e[1]); if (t && t.t === T.DIRT && t.n > 0 && (!best || t.n > best.n)) best = t; } if (best && Math.random() < .3) { best.n--; u.food += 24; gainXp(u, .8); } else if (tile(x, y).fl === 1 && d.el === '水') u.food += dt; }
+  if (d.food === 'soil' && u.food < 85) { let best = null; for (const e of D4) { const t = tile(x + e[0], y + e[1]); if (t && t.t === T.DIRT && t.n > 0 && (!best || t.n > best.n)) best = t; } if (best && Math.random() < .3) { best.n--; u.food += 24; u.meal = (u.meal || 0) + 1; gainXp(u, .8); } else if (tile(x, y).fl === 1 && d.el === '水') u.food += dt; }
+  if (S.phase === 'prep' && (u.meal || 0) >= MEALS[d.food] && !S.nobreed[u.sp] && mons.length < monCap()) spawnFrom(u, x, y, mons);
   if (u.food <= 0) { u.food = 0; u.hp -= stat(u).hp * .025 * dt; }
-  if (S.phase === 'prep' && u.food > 60 && u.age > 20 && mons.length < monCap() && Math.random() < (d.food === 'soil' ? .024 : .013) * (has('mon3') ? 1.3 : 1) * dt * 2 * (nearFac(x, y, 'nest', 4) ? 2.2 : 1)) {
-    const lim = Math.min(120, monCap() * (d.food === 'soil' ? .4 : .22)), same = mons.reduce((n, m) => n + (rootSp(m.sp) === rootSp(u.sp) ? 1 : 0), 0);
-    if (same < lim) { const c = mkMon(rootSp(u.sp), 1, u.q); c.food = 50; putUnit(c, x, y); u.food -= 35; u.age = 0; mons.push(c); H.fx('heart', u); }
-  }
 }
 function nearFac(x, y, k, r) { for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { const t = tile(x + i, y + j); if (facOk(t) && t.fac.k === k) return t; } return null; }
 
@@ -1034,7 +1065,7 @@ function stepMon(u, dt) {
   /* 狩り */
   if (u.kind === 'mon' && u.food < 42 && S.phase === 'prep' && (d.food === 'bug' || d.food === 'meat')) {
     const prey = S.units.filter(v => v !== u && v.kind === 'mon' && !v.fav && (TIER1.includes(v.sp) || (d.food === 'meat' && v.sp === 'homushi')) && dist(u, v) < 6).sort((a, b) => dist(u, a) - dist(u, b))[0];
-    if (prey) { if (dist(u, prey) < 1.1) { if (u.cd <= 0) { S.units = S.units.filter(v => v !== prey); u.food = Math.min(100, u.food + 45); u.cd = 2; gainXp(u, 5 + prey.lv); H.fx('puff', prey); H.fx('heart', u); } return; }
+    if (prey) { if (dist(u, prey) < 1.1) { if (u.cd <= 0) { S.units = S.units.filter(v => v !== prey); u.food = Math.min(100, u.food + 45); u.meal = (u.meal || 0) + 1; u.cd = 2; gainXp(u, 5 + prey.lv); H.fx('puff', prey); H.fx('heart', u); } return; }
       if (u.x === u.tx && u.y === u.ty) { const f = multiField([prey], 8); let b = null, bv = f[idx(u.x, u.y)]; for (const e of D4) if (isFloor(u.x + e[0], u.y + e[1]) && f[idx(u.x + e[0], u.y + e[1])] < bv) { bv = f[idx(u.x + e[0], u.y + e[1])]; b = [u.x + e[0], u.y + e[1]]; } if (b) { u.tx = b[0]; u.ty = b[1]; } }
       if (u.x !== u.tx || u.y !== u.ty) { walk(u, dt, () => null, 1.1); return; } }
   }
@@ -1410,7 +1441,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TOOLS = [['look', '見る', 'eye'], ['dig', '掘る', 'pick'], ['place', '置く', 'koke'], ['build', '作る', 'spike'], ['repair', '直す', 'mend'], ['throne', '寝床', 'bed'], ['breed', '融合', 'altar'], ['prison', '牢屋', 'prison'], ['trump', '切り札', 'flag'], ['skill', '能力', 'maou']];
 const UI = {
-  tool: 'dig', speed: 1, paused: false, modal: false, battle: null, sel: null, stockSel: 0, fac: 'spike', trump: 'flag', fix: 'clear', skill: 'dig1', cap: 0, birth: 'koke', placeTab: 'stock', facTab: '罠', prev: 'place', br: [], page: {}, hover: null, down: false, html: {}, lines: [], lineT: 0, small: false, diff: 'normal',
+  tool: 'dig', speed: 1, paused: false, modal: false, battle: null, sel: null, stockSel: 0, fac: 'spike', trump: 'flag', fix: 'clear', kind: '', skill: 'dig1', cap: 0, birth: 'koke', placeTab: 'stock', facTab: '罠', prev: 'place', br: [], page: {}, hover: null, down: false, html: {}, lines: [], lineT: 0, small: false, diff: 'normal',
   set(id, h) { if (this.html[id] === h) return; this.html[id] = h; $(id).innerHTML = h; },
   running() { return !!S && !$('game').hidden && !this.modal && !this.battle; },
   /* マップの上に重ねる目印 */
@@ -1418,14 +1449,16 @@ const UI = {
     const box = (x, y, c, w = 2) => { g.strokeStyle = c; g.lineWidth = w; g.strokeRect(x * TS + 1, y * TS + 1, TS - 2, TS - 2); }, k = this.tool;
     if (S.phase === 'prep' && ['dig', 'build', 'throne', 'repair', 'place'].includes(k)) { const r = heroRoute(); r.forEach((p, i) => { if (i % 2) return; g.fillStyle = p.wall ? '#e88a70' : '#e8d8a8'; g.globalAlpha = .75; g.fillRect(p.x * TS + 11, p.y * TS + 13, 4, 6); g.fillRect(p.x * TS + 18, p.y * TS + 17, 4, 6); }); g.globalAlpha = 1; }
     if (k === 'build' && FAC[this.fac].deco) { for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (inRoom(S.maou.x + i, S.maou.y + j)) { g.globalAlpha = .28; g.fillStyle = '#e8b84c'; g.fillRect((S.maou.x + i) * TS, (S.maou.y + j) * TS, TS, TS); } g.globalAlpha = 1; }
+    if (k === 'place' && this.placeTab === 'kind') for (const u of S.units) if (u.kind === 'mon' && u.sp === this.kind) box(u.x, u.y, '#e8b84c', 2);
+    if (k === 'repair' && this.fix === 'remove') S.tiles.forEach((t, i) => { if (canRemove(t)) box(i % TW, (i / TW) | 0, t.fac ? '#e88a70' : '#a88a78', 2); });
     if (k === 'breed') for (const u of S.units) if (this.br.includes(u.id)) box(u.x, u.y, '#e8b84c', 3);
     if (k === 'throne' && S.phase === 'prep') box(S.maou.x, S.maou.y, '#e8b84c', 3);
-    if (k === 'repair') { rubbles().forEach(r => box(r.x, r.y, '#e8b84c', 3)); holes().forEach(r => box(r.x, r.y, '#e88a70', 3)); }
+    if (k === 'repair' && this.fix !== 'remove') { rubbles().forEach(r => box(r.x, r.y, '#e8b84c', 3)); holes().forEach(r => box(r.x, r.y, '#e88a70', 3)); }
     if (S.flag) { const f = S.flag; g.drawImage(sprite('flag'), f.x * TS, f.y * TS - 14, 32, 32); g.strokeStyle = '#e8c458'; g.lineWidth = 2; g.beginPath(); g.ellipse(f.x * TS + 16, f.y * TS + 22, 15, 7, 0, 0, 6.28 * f.t / FLAG_T); g.stroke(); }
     if (this.sel) { const u = this.sel.unit; box(u ? u.x : this.sel.x, u ? u.y : this.sel.y, '#e8b84c'); }
     const h = this.hover; if (!h || !inB(h.x, h.y)) return; const { x, y } = h, fl = isFloor(x, y); let ok = fl, spr = '';
     if (k === 'look') ok = true; if (k === 'dig') ok = !digErr(x, y); if (k === 'build') { spr = this.fac; if (spr === 'wall') ok = tile(x, y).t === T.DIRT && (tile(x, y).rf || 0) < 2; else if (FAC[spr].deco) ok = inRoom(x, y); } if (k === 'breed') ok = true; if (k === 'trump') spr = this.trump; if (k === 'place') { const s = S.stock.find(u => u.id === this.stockSel); spr = s ? unitSpr(s) : ''; } if (k === 'throne') spr = 'maou';
-    if (k === 'repair') { const t = tile(x, y); ok = { fill: fl && !t.fac, scoop: !!t.fl || t.t === T.WATER || t.t === T.LAVA, w: fl && !t.fl, l: fl && !t.fl }[this.fix] ?? isRubble(t); }
+    if (k === 'repair') { const t = tile(x, y); ok = { fill: fl && !t.fac, remove: canRemove(t), scoop: !!t.fl || t.t === T.WATER || t.t === T.LAVA, w: fl && !t.fl, l: fl && !t.fl }[this.fix] ?? isRubble(t); }
     box(x, y, ok ? '#fff6dc' : '#a8645a', 3); if (spr && ok) { g.globalAlpha = .55; g.drawImage(sprite(spr), x * TS, y * TS - 2, 32, 32); g.globalAlpha = 1; }
   },
 };
@@ -1437,18 +1470,25 @@ function paged(key, list, per, f) { const n = Math.max(1, Math.ceil(list.length 
 const unitSub = u => { const s = stat(u); return `Lv${u.lv}　HP${Math.ceil(u.hp)}/${s.hp}　攻${Math.round(s.atk)}　守${Math.round(s.def)}${u.q ? `　素質+${u.q}` : ''}`; };
 const FOODN = { soil: '土の養分', bug: '苔・水藻・茸の魔物', meat: '小さな魔物', none: '食べなくても平気' };
 const who = (spr, a, b) => `<div class="who">${spriteImg(spr, UI.small ? 40 : 56)}<div><div>${a}</div><small>${b}</small></div></div>`;
-const teams = () => S.plan && S.phase === 'prep' ? `<h3>つぎに来る勇者</h3>` + S.plan.map(p => `<div class="card team">${p.legend ? '伝説' : 'Lv' + p.lv} ${p.m.map(c => spriteImg(HEROES[c].spr, UI.small ? 24 : 32)).join('')}</div>`).join('') : '';
+const teams = () => S.plan && S.phase === 'prep' ? `<h3>つぎに来る勇者${S.heat >= .5 ? `<small style="color:var(--red)">　評判で Lv+${Math.round(S.heat * 10) / 10}</small>` : ''}</h3>` + S.plan.map(p => `<div class="card team">${p.legend ? '伝説' : 'Lv' + p.lv} ${p.m.map(c => spriteImg(HEROES[c].spr, UI.small ? 24 : 32)).join('')}</div>`).join('') : '';
 /* 生態系のようす */
 function eco() {
   const m = fieldMons(), n = k => m.filter(u => SPECIES[u.sp].food === k).length, a = n('soil'), b = n('bug'), c = n('meat'), hungry = m.filter(u => u.food < 25 && SPECIES[u.sp].food !== 'none').length;
-  const tip = !m.length ? '土を掘って、魔物をふやそう。' : a < (b + c) * 1.2 ? '食べる側が多め。苔や茸をふやそう。' : a > 25 && b + c < a / 8 ? '苔や茸がたっぷり。虫や牙を入れる好機。' : hungry > m.length / 3 ? '空腹の子が多い。エサ場がおすすめ。' : m.length > 60 ? 'にぎやかさがうわさになり、大きな遠征隊が来やすい。' : 'ちょうどいいつり合い。';
-  return `<div class="card"><h3>生態系　${m.length}匹</h3><div class="team">${spriteImg('koke', 24)}${a} ${spriteImg('homushi', 24)}${b} ${spriteImg('tokage', 24)}${c} 他${n('none')}</div><small>${tip}</small></div>`;
+  const tip = !m.length ? '土を掘って、魔物をふやそう。' : a < (b + c) * 1.2 ? '食べる側が多め。苔や茸をふやそう。' : a > 25 && b + c < a / 8 ? '苔や茸がたっぷり。虫や牙が狩りをして増える好機。' : hungry > m.length / 3 ? '空腹の子が多い。獲物になる苔や茸が足りないかも。' : m.length > 30 ? 'にぎやかさがうわさになり、大きな遠征隊が来やすい。' : 'ちょうどいいつり合い。';
+  return `<div class="card"><h3>生態系　${m.length}匹</h3><div class="team">${spriteImg('koke', 24)}${a} ${spriteImg('homushi', 24)}${b} ${spriteImg('tokage', 24)}${c} 他${n('none')}</div><small>${tip}</small>${btn('go', 'place:kind', '種類ごとに管理', 'w')}</div>`;
 }
 const findMon = id => S.stock.find(u => u.id === id) || S.units.find(u => u.id === id);
 const sortStock = () => S.stock.slice().sort((a, b) => (b.kind === 'thrall') - (a.kind === 'thrall') || b.lv - a.lv || unitDef(b).hp - unitDef(a).hp);
+/* 種類ごとの管理：まとめて回収・配置・繁殖の切りかえ */
+function kindPanel() {
+  const all = S.units.concat(S.stock).filter(u => u.kind === 'mon'), ks = Object.keys(SPECIES).filter(k => all.some(u => u.sp === k)); if (!ks.length) return '<div class="card">まだ魔物がいません。</div>'; if (!ks.includes(UI.kind)) UI.kind = ks[0];
+  const k = UI.kind, d = SPECIES[k], f = ofKind(S.units, k), s = ofKind(S.stock, k), a = f.concat(s), raid = S.phase === 'raid', nb = S.nobreed[k], fav = a.length && a.every(u => u.fav), lv = a.map(u => u.lv);
+  return paged('kind', ks, UI.small ? 10 : 15, q => ti('kind', q, q, all.filter(u => u.sp === q).length + '匹', q === k, false, SPECIES[q].n)) + `<div class="card det">${who(k, d.n, `${UI.small ? '外' : 'ダンジョン'}${f.length}　手持ち${s.length}　Lv${Math.min(...lv)}〜${Math.max(...lv)}<br>${d.food === 'none' ? '増えない' : nb ? '繁殖を止めている' : `${d.food === 'soil' ? '土' : '魔物'}を${MEALS[d.food]}回食べて増える`}`)}</div>
+    <div class="acts tight"${UI.small ? ' style="grid-template-columns:repeat(3,1fr)"' : ''}>${btn('kall', 1, UI.small ? '全部回収' : 'まとめて手持ちへ', 'main', raid || !f.length)}${btn('kall', .5, UI.small ? '半分回収' : '半分だけ手持ちへ', '', raid || f.length < 2)}${btn('kput', '', UI.small ? '全部置く' : 'まとめて置く', '', !s.length)}${btn('kbreed', '', d.food === 'none' ? '繁殖なし' : nb ? '繁殖しない' : '繁殖する', nb ? 'on' : '', d.food === 'none')}${btn('kfav', '', UI.small ? (fav ? 'お気に入り解除' : 'お気に入り') : fav ? 'お気に入りを全員解除' : '全員お気に入り(食べられない)', UI.small ? 'k2' : 'w')}</div>${UI.small ? '' : '<p class="note">マップの魔物を押しても、種類を選べます。金色の枠が、選んだ種類です。</p>'}`;
+}
 const PANELS = {
   look() {
-    const s = UI.sel; if (!s) return head('見る') + `<p class="note">魔物・勇者・施設・土を押すと、くわしく見られます。重なっているときは、同じ場所をもう一度押すと切りかわります。</p>` + eco() + teams();
+    const s = UI.sel; if (!s) return head('見る') + `<p class="note">${UI.small ? '押すと、くわしく見られます。' : '魔物・勇者・施設・土を押すと、くわしく見られます。重なっているときは、同じ場所をもう一度押すと切りかわります。'}</p>` + eco() + teams();
     const back = btn('unsel', '', '閉じる');
     if (s.unit) {
       const u = s.unit, d = unitDef(u); if (!S.units.includes(u)) { UI.sel = null; return PANELS.look(); }
@@ -1457,29 +1497,30 @@ const PANELS = {
       if (u.kind === 'mon') h += `<p>経験 ${Math.floor(u.xp)}/${xpNeed(u.lv)}${d.food === 'none' ? '' : `　おなか${Math.round(u.food)}%`}<br><small>食べ物：${FOODN[d.food]}</small></p></div><div class="acts">${btn('feed', '', '栄養(養分5)')}${btn('fav', '', u.fav ? 'お気に入り解除' : 'お気に入り')}${btn('rename', '', '名前')}${btn('recall', '', '手持ちへ', '', S.phase === 'raid')}${btn('move', '', '置き直す', '', S.phase === 'raid')}${btn('tobreed', u.id, '融合に使う', '', u.lv < 2)}</div>`;
       else h += '</div>' + (u.kind === 'thrall' ? `<div class="acts">${btn('recall', '', '手持ちへ', 'w', S.phase === 'raid')}</div>` : ''); return h;
     }
-    const t = tile(s.x, s.y); if (t.fac) { const k = t.fac.k, f = FAC[k], br = t.fac.broken; return head(f.n + (br ? 'のがれき' : ''), back) + `<div class="card det">${who(br ? 'rubble' : k, br ? 'こわれている' : `丈夫さ ${Math.ceil(t.fac.hp)}/${facMax(k)}`, br ? '作り直すまで使えない' : f.d)}</div><div class="acts">${br || t.fac.hp < facMax(k) ? btn('rebuild', '', `${br ? '作り直す' : '修理'}(養分${rebuildCost(k)})`, 'main w', S.phase === 'raid') : ''}${btn('clearfac', '', `片付ける(養分+${br ? scrap(k) : Math.floor(f.cost * .5)})`, 'w', S.phase === 'raid' && !br)}</div>`; }
+    const t = tile(s.x, s.y); if (t.fac) { const k = t.fac.k, f = FAC[k], br = t.fac.broken; return head(f.n + (br ? 'のがれき' : ''), back) + `<div class="card det">${who(br ? 'rubble' : k, br ? 'こわれている' : `丈夫さ ${Math.ceil(t.fac.hp)}/${facMax(k)}`, br ? '作り直すまで使えない' : f.d)}</div><div class="acts">${br || t.fac.hp < facMax(k) ? btn('rebuild', '', `${br ? '作り直す' : '修理'}(養分${rebuildCost(k)})`, 'main w', S.phase === 'raid') : ''}${btn('clearfac', '', `${br ? '片付ける' : '撤去する'}(養分+${br ? scrap(k) : f.deco ? f.cost : Math.floor(f.cost * .5)})`, 'w', S.phase === 'raid' && !br)}</div>`; }
     return head(t.t === T.FLOOR ? '通路' : t.t === T.ROCK ? '岩' : t.t === T.WATER ? '水脈' : t.t === T.LAVA ? '溶岩' : ZONES[t.z], back) + `<div class="card">${t.t === T.DIRT ? `養分 ${t.n}/9<p class="note">養分が多いほど、掘ったときに魔物が生まれやすい。勇者の倒れた場所も豊かになる。</p>` : t.hole ? '勇者に掘られた穴。「直す」で元の壁に戻せる。' : t.fl === 1 ? '水びたし。勇者の足が遅くなり、水の魔物は元気になる。' : t.fl === 2 ? '溶岩の道。勇者はやけどし、火の魔物は元気になる。' : t.t === T.WATER || t.t === T.LAVA ? 'となりを掘ると、通路へ流れこむ。水と溶岩がぶつかると熱い湯気が出る。' : t.t === T.ROCK ? '能力「岩くだき」で掘れるようになる。' : '魔物や施設を置ける。'}</div>`;
   },
   dig() { return head('掘る') + `<p>通路のとなりの土を押す。そのままなぞると続けて掘れます。</p>${UI.small && S.plan && S.plan.length > 2 ? '' : '<p class="note">緑のつぶ＝養分、金色＝とても豊か。湿った土は水、熱い土は火、胞子の土は茸、石まじりは岩の魔物が生まれやすい。</p>'}<p>手持ち ${S.stock.length}/${STOCK_CAP}</p>` + teams(); },
   repair() {
-    const r = rubbles().length, h = holes().length, raid = S.phase === 'raid', m = (k, n, d) => btn('fix', k, `${n}<br><small>${d}</small>`, UI.fix === k ? 'on' : '');
-    return head('直す', `<small>水${S.jar.w}　溶岩${S.jar.l}</small>`) + `<div class="acts" style="grid-template-columns:repeat(3,1fr)">${m('clear', '片付け', '無料')}${m('fix', '作り直し', '6割の費用')}${m('fill', '埋める', `養分${FILL}`)}${m('scoop', 'くむ', '水と溶岩')}${m('w', '水を流す', `残り${S.jar.w}`)}${m('l', '溶岩流す', `残り${S.jar.l}`)}</div><p class="note">${{ clear: 'がれきを押すか、なぞると片付きます。襲撃中でもできます。', fix: 'がれきを押すと、元の施設に作り直します。', fill: '通路を押すか、なぞると土に戻ります。勇者に掘られた穴は養分1で元の壁に。', scoop: '水脈や溶岩、通路に流れた分を押すと、つぼにくみます。', w: '通路に水を流します。勇者は遅く、水の魔物は元気に。', l: '通路に溶岩を流します。勇者はやけど、火の魔物は元気に。' }[UI.fix]}</p>
+    const r = rubbles().length, h = holes().length, raid = S.phase === 'raid', m = (k, n, d) => btn('fix', k, UI.small ? n : `${n}<br><small>${d}</small>`, UI.fix === k ? 'on' : '');
+    return head('直す', `<small>水${S.jar.w}　溶岩${S.jar.l}</small>`) + `<div class="acts tight" style="grid-template-columns:repeat(4,1fr)">${m('remove', '撤去', '半額戻る')}${m('clear', '片付け', '無料')}${m('fix', '作り直し', '費用6割')}${m('fill', '埋める', `養分${FILL}`)}${m('scoop', 'くむ', '水溶岩')}${m('w', '水流す', `残り${S.jar.w}`)}${m('l', '溶岩流す', `残り${S.jar.l}`)}</div><p class="note">${{ remove: UI.small ? '枠のものを押すか、なぞって撤去。養分が半分戻ります。' : '施設・罠・飾り・がれき・強化した壁を押すか、なぞると取りのぞきます。養分が半分戻ります(飾りは全部)。襲撃中はできません。', clear: 'がれきを押すか、なぞると片付きます。襲撃中でもできます。', fix: 'がれきを押すと、元の施設に作り直します。', fill: '通路を押すか、なぞると土に戻ります。勇者に掘られた穴は養分1で元の壁に。', scoop: '水脈や溶岩、通路に流れた分を押すと、つぼにくみます。', w: '通路に水を流します。勇者は遅く、水の魔物は元気に。', l: '通路に溶岩を流します。勇者はやけど、火の魔物は元気に。' }[UI.fix]}</p>
     <p>がれき ${r}　<span style="color:var(--red)">掘られた穴 ${h}</span></p><div class="acts">${btn('all', 'both', `全部直す(養分${repairCost('both')})`, 'main w', raid || !(r + h))}${btn('all', 'rubble', '片付けだけ<br><small>無料</small>', '', !r)}${btn('all', 'hole', `穴だけ<br><small>養分${repairCost('hole')}</small>`, '', raid || !h)}</div>`;
   },
   place() {
     const list = sortStock(); if (!S.stock.some(u => u.id === UI.stockSel)) UI.stockSel = list[0] ? list[0].id : 0; const tab = UI.placeTab, per = UI.small ? 10 : 15;
-    let h = head('置く', `<div class="row">${btn('ptab', 'stock', `手持ち${S.stock.length}`, tab === 'stock' ? 'on' : '')}${btn('ptab', 'birth', '生む', tab === 'birth' ? 'on' : '')}</div>`);
+    let h = head(UI.small ? '' : '置く', `<div class="row ptabs">${btn('ptab', 'stock', `手持ち${S.stock.length}`, tab === 'stock' ? 'on' : '')}${btn('ptab', 'birth', '生む', tab === 'birth' ? 'on' : '')}${btn('ptab', 'kind', '種類別', tab === 'kind' ? 'on' : '')}</div>`);
+    if (tab === 'kind') return h + kindPanel();
     if (canFree()) h += `<div class="acts">${btn('free', '', 'コケダマを無料で呼ぶ', 'main w')}</div>`;
     if (tab === 'birth') { const l = BASE_BIRTH.filter(k => Prof.mon[k]); if (!l.includes(UI.birth)) UI.birth = l[0]; const s = SPECIES[UI.birth]; return h + `<div class="tiles">${l.map(k => ti('bsel', k, k, SPECIES[k].cost, UI.birth === k, false, SPECIES[k].n)).join('')}</div><div class="card det">${who(UI.birth, s.n, `HP${s.hp}　攻${s.atk}　守${s.def}`)}<p class="note">${s.d}<br>食べ物：${FOODN[s.food]}</p></div><div class="acts">${btn('birth', UI.birth, `生む(養分${s.cost})`, 'main w', S.nut < s.cost)}</div><p class="note">土から出会った種類が、ここに増えます。</p>`; }
     if (!list.length) return h + '<div class="card">手持ちがいません。「生む」で増やすか、「見る」でダンジョンの魔物を手持ちに戻せます。土から生まれた魔物は、その場で暮らし始めます。</div>';
     const u = S.stock.find(u => u.id === UI.stockSel); return h + paged('stock', list, per, u => ti('stock', u.id, unitSpr(u), 'Lv' + u.lv, u.id === UI.stockSel, false, unitName(u))) + `<div class="card det">${who(unitSpr(u), esc(unitName(u)) + (u.kind === 'thrall' ? '(洗脳)' : ''), unitSub(u))}${UI.small ? '' : `<p class="note">${unitDef(u).d}</p>`}</div><div class="acts">${u.kind === 'mon' ? btn('feedstock', '', '栄養(養分5)') + btn('renamestock', '', '名前') + btn('tobreed', u.id, '融合に使う', '', u.lv < 2) : ''}${btn('placeall', '', 'まとめて置く')}</div>${UI.small ? '' : '<p class="note">通路を押すと置けます。手持ちの間も少しずつ育ちます。</p>'}`;
   },
-  build() { const tab = UI.facTab, l = Object.keys(FAC).filter(k => FAC[k].g === tab && facUnlocked(k) && (!FAC[k].relic || S.relic[FAC[k].relic])); if (!l.includes(UI.fac)) UI.fac = l[0] || 'spike'; const f = FAC[UI.fac]; if (!l.length) return head('作る') + facTabs() + `<div class="card">${UI.facTab === '家宝' ? '勇者を撃退したごほうびなどで手に入ります。寝床の部屋に飾ると効きます。' : '章が進むと作れるようになります。'}</div>`; return head('作る') + facTabs() + `<div class="tiles">${l.map(k => ti('fac', k, k, FAC[k].relic ? (relic(FAC[k].relic) ? '済' : '家宝') : FAC[k].cost, UI.fac === k, false, FAC[k].n)).join('')}</div><div class="card det">${who(UI.fac, f.n, f.relic ? (relic(f.relic) ? '飾ってある(効果中)' : 'まだ飾っていない') : f.deco ? `養分${f.cost}　見た目だけの飾り` : UI.fac === 'wall' ? '養分3、重ねると5' : `養分${f.cost}　丈夫さ${facMax(UI.fac)}`)}<p>${f.d}</p></div>${{ prison: btn('tool', 'prison', '牢屋のようすを見る'), altar: btn('tool', 'breed', '融合の画面へ') }[UI.fac] || ''}<p class="note">${f.deco ? '寝床の部屋(色のついた場所)を押すと置けます。片付けると養分は全部戻ります。' : UI.fac === 'wall' ? '土の壁を押すか、なぞると固めます。' : '通路を押すと作れます。がれきの上にも作れます。'}</p>`; },
+  build() { const tab = UI.facTab, l = Object.keys(FAC).filter(k => FAC[k].g === tab && facUnlocked(k) && (!FAC[k].relic || S.relic[FAC[k].relic])); if (!l.includes(UI.fac)) UI.fac = l[0] || 'spike'; const f = FAC[UI.fac], lim = facLim(UI.fac), cnt = lim < 99 ? `　${facCount(UI.fac)}/${lim}つ` : ''; if (!l.length) return head('作る') + facTabs() + `<div class="card">${UI.facTab === '家宝' ? '勇者を撃退したごほうびなどで手に入ります。寝床の部屋に飾ると効きます。' : '章が進むと作れるようになります。'}</div>`; return head('作る') + facTabs() + `<div class="tiles">${l.map(k => ti('fac', k, k, FAC[k].relic ? (relic(FAC[k].relic) ? '済' : '家宝') : FAC[k].cost, UI.fac === k, false, FAC[k].n)).join('')}</div><div class="card det">${who(UI.fac, f.n, f.relic ? (relic(f.relic) ? '飾ってある(効果中)' : 'まだ飾っていない') : f.deco ? `養分${f.cost}　見た目だけの飾り` : UI.fac === 'wall' ? '養分3、重ねると5' : `養分${f.cost}　丈夫さ${facMax(UI.fac)}${cnt}`)}<p>${f.d}</p></div><div class="acts tight">${{ prison: btn('tool', 'prison', '牢屋を見る'), altar: btn('tool', 'breed', '融合の画面へ') }[UI.fac] || ''}${btn('go', 'repair:remove', '撤去する', UI.fac === 'prison' || UI.fac === 'altar' ? '' : 'w')}</div><p class="note">${f.deco ? '寝床の部屋(色のついた場所)を押すと置けます。片付けると養分は全部戻ります。' : UI.fac === 'wall' ? '土の壁を押すか、なぞると固めます。' : cnt && facFull(UI.fac) ? '<span style="color:var(--red)">上限まで置いています。撤去すると、また作れます。</span>' : cnt ? UI.small ? '通路を押すと作れます。' : `通路を押すと作れます。上限は${S.mode === 'A' ? '章が進む' : '土地が広がる'}と増えます。` : '通路を押すと作れます。がれきの上にも作れます。'}</p>`; },
   breed() {
     UI.br = UI.br.filter(findMon); const [a, b] = UI.br.map(findMon), l = S.stock.concat(S.phase === 'raid' ? [] : S.units).filter(u => u.kind === 'mon' && u.lv >= 2).sort((a, b) => b.lv - a.lv || unitDef(b).hp - unitDef(a).hp); let h = head('融合', `<div class="row">${btn('auto', '', 'おまかせ')}${btn('codex', 'recipe', 'ヒント')}</div>`);
     if (!hasAltar()) h += `<div class="card">融合の祭壇が必要です。</div><div class="acts">${btn('go', 'build:altar', '祭壇を作る', 'main w')}</div>`; if (!l.length) return h + '<div class="card">レベル2以上の魔物がいません。時間がたつか、栄養をあげると育ちます。</div>';
     h += paged('br', l, UI.small ? 10 : 15, u => btn('brsel', u.id, `${spriteImg(u.sp, UI.small ? 24 : 32)}<span class="cost">Lv${u.lv}</span>${S.stock.includes(u) ? '' : '<span class="q">外</span>'}`, UI.br.includes(u.id) ? 'on' : '', false, `aria-label="${esc(unitName(u))}" title="${esc(unitName(u))}"`));
-    if (a && b) { const r = breedResult(a, b), known = r.recipe < 0 || Prof.recipe[r.sp]; h += `<div class="card team">${spriteImg(a.sp, 32)}＋${spriteImg(b.sp, 32)}→${spriteImg(r.sp, 32, '', known ? '' : 'unk')}<span>${known ? SPECIES[r.sp].n : '新しい予感！'}</span></div><div class="acts">${btn('breed', '', '融合する(養分8)', 'main w', !hasAltar() || S.nut < 8)}</div>`; } else h += `<div class="card">${a ? `${esc(unitName(a))}(Lv${a.lv})と、もう1匹選ぶ` : '2匹選んでください'}</div>`;
+    if (a && b) { const r = breedResult(a, b), known = r.recipe < 0 || Prof.recipe[r.sp]; h += `<div class="card team">${spriteImg(a.sp, 32)}＋${spriteImg(b.sp, 32)}→${spriteImg(r.sp, 32, '', known ? '' : 'unk')}<span>${known ? SPECIES[r.sp].n : '新しい予感！'}</span></div><div class="acts">${btn('breed', '', `融合する(養分${breedCost(a, b)})`, 'main w', !hasAltar() || S.nut < breedCost(a, b))}</div>`; } else h += `<div class="card">${a ? `${esc(unitName(a))}(Lv${a.lv})と、もう1匹選ぶ` : '2匹選んでください'}</div>`;
     return h + `<p class="note">${UI.small ? '「外」はダンジョンにいる魔物。' : '「外」はダンジョンにいる魔物。マップの魔物を押しても選べます。2匹は1匹になり、素質が受けつがれます。'}</p>`;
   },
   trump() { const k = UI.trump, L = ['flag', ...Object.keys(DEMONS)], d = DEMONS[k]; return head('切り札', '<small>襲撃中だけ</small>') + `<div class="tiles">${L.map(k => ti('trump', k, k, k === 'flag' ? '無料' : demonCost(k), UI.trump === k, k !== 'flag' && !demonOk(k), k === 'flag' ? '集合の旗' : DEMONS[k].n)).join('')}</div><div class="card det">${k === 'flag' ? who('flag', '集合の旗', `無料　${FLAG_T}秒間`) + `<p>立てた場所へ、近くの魔物が集まります。挟みうちや、魔王の救出に。</p>${S.flagCd > 0 ? `<p>あと${Math.ceil(S.flagCd)}秒で使える</p>` : ''}` : who(k, d.n, `魔力${demonCost(k)}　${Math.round(demonLife(k))}秒間`) + `<p>${d.d}</p>`}</div><p class="note">襲撃中に通路を押すと使えます。悪魔は、能力「悪魔」で増えます。</p>`; },
@@ -1537,8 +1578,8 @@ const TUT = [
 const ADVICE = [
   [() => Object.keys(S.relic).some(k => !relic(k)), 'まだ飾っていない家宝があるよ。「作る」の「家宝」から、寝床の部屋に置くと効くよ。'], [() => sealed() && S.phase === 'prep', '寝床への道がつながっていないよ。このままだと、勇者が最短で掘って来ちゃう！'], [() => jarN() > 5, 'つぼに水や溶岩がたまってるね。「直す」から、好きな通路に流せるよ。'],
   [() => S.caps.length && !S.caps.some(c => c.mp > 0), '牢屋の捕虜は、もう魔力がからっぽ。洗脳するか、逃がして場所を空けよう。'], [() => fieldMons().length < 4 && S.stock.length > 2, '手持ちの魔物がひまそう。「置く」で通路に出してあげて。'], [() => S.tiles.some(t => t.fac && t.fac.broken) && S.phase === 'prep', 'こわれた施設があるよ。「直す」の「全部直す」なら、ひと押しで元どおり！'],
-  [() => S.mana >= 10 && Object.keys(S.skills).length < 24, '魔力がたまってきたね。「能力」で魔王さまを育てよう。'], [() => S.stock.length >= 25, '手持ちがいっぱい近いよ。置くか、融合に使おう。'], [() => S.caps.length === 0 && prisonRoom() === 0 && S.wave > 0, '捕獲おりと牢屋をそろえると、魔力を集められるよ。'],
-  [() => S.dig >= digMax() - 1 && S.phase === 'prep', '掘る力が満タン。掘らないともったいないよ！'], [() => hasAltar() && S.stock.length > 3, '祭壇があるね。違う種類の魔物を融合すると、新種が生まれるかも。'], [() => fieldMons().some(u => u.food < 15), 'おなかをすかせた子がいるよ。エサになる苔をふやすか、「見る」で栄養をあげて。'], [() => true, '長い通路や分かれ道は、それだけで立派な守りになるよ。'], [() => true, '気に入った子は「お気に入り」にすると、ほかの魔物に食べられないよ。'],
+  [() => S.mana >= 10 && Object.keys(S.skills).length < 24, '魔力がたまってきたね。「能力」で魔王さまを育てよう。'], [() => S.stock.length >= 100, '手持ちがいっぱい近いよ。置くか、融合に使おう。'], [() => S.caps.length === 0 && prisonRoom() === 0 && S.wave > 0, '捕獲おりと牢屋をそろえると、魔力を集められるよ。'],
+  [() => S.dig >= digMax() - 1 && S.phase === 'prep', '掘る力が満タン。掘らないともったいないよ！'], [() => hasAltar() && S.stock.length > 3, '祭壇があるね。違う種類の魔物を融合すると、新種が生まれるかも。'], [() => fieldMons().some(u => u.food < 15), 'おなかをすかせた子がいるよ。獲物になる苔や茸をふやすか、「見る」で栄養をあげて。'], [() => S.heat >= 2, '早く倒しすぎて、うわさが広まってるみたい。つぎの勇者は手ごわいよ。'], [() => fieldMons().length > 30, '魔物が多いね。「置く」の「種類別」で、まとめて手持ちに戻したり、繁殖を止めたりできるよ。'], [() => true, '長い通路や分かれ道は、それだけで立派な守りになるよ。'], [() => true, '気に入った子は「お気に入り」にすると、ほかの魔物に食べられないよ。'],
 ];
 function guideTick(dt) {
   UI.lineT -= dt; if (UI.lineT > 0) return; let t = UI.lines.shift(), hold = 4; const go = goalNow(); UI.set('goal', go ? `<small>おねがい</small> ${go.t} <b>${go.v}/${go.n}</b>` : '');
@@ -1564,8 +1605,9 @@ function codex(tab = 'mon', page = 0) {
 const HELP = [
   ['基本', '<p>地底を掘って魔物を育て、勇者パーティから、昼寝中の魔王ネムルを守ります。</p><p>掘る力：時間で戻る。土を掘るのに使う。<br>養分：土と、倒した勇者から。魔物を生み、施設を作る。<br>魔力：捕まえた勇者から吸い取る。能力と悪魔に使う。</p>'],
   ['操作', '<p>スマホ：1本指で操作、2本指で移動と拡大。「見る」のときは1本指でも動かせます。</p><p>パソコン：左クリックで操作、右ドラッグで移動、ホイールで拡大。右クリックで「見る」。1〜9と0で道具、Qで前の道具、スペースで一時停止。</p><p>右下のボタンで拡大・縮小・全体表示。拡大中は、右上の小さな地図を押すとそこへ動きます。</p>'],
-  ['勇者', '<p>倒すと養分に。捕獲おりかアミグモの網で捕まえ、牢屋に空きがあれば魔力になります。弱らせるほど捕まえやすくなります。</p><p>準備中の足あとは、勇者が通りそうな道。性格によって寄り道もします。寝床への道をふさぐと、勇者は罠や寄り道を無視して最短の道を掘って来ます。強化した壁なら時間をかせげます。工兵のいる隊は、道があっても近道を掘ります。</p>'],
-  ['直す', '<p>こわされた施設は「直す」で片付けるか、作り直します。勇者に掘られた穴も、元の壁に埋め戻せます。「全部直す」なら、ひと押しです。</p><p>通路を埋めたり、水や溶岩をくんで別の通路へ流すこともできます。</p>'],
+  ['勇者', '<p>倒すと養分に。捕獲おりかアミグモの網で捕まえ、牢屋に空きがあれば魔力になります。弱らせるほど捕まえやすくなります。</p><p>準備中の足あとは、勇者が通りそうな道。性格によって寄り道もします。寝床への道をふさぐと、勇者は罠や寄り道を無視して最短の道を掘って来ます。強化した壁なら時間をかせげます。工兵のいる隊は、道があっても近道を掘ります。</p><p>早く撃退するほど評判が広まり、つぎの勇者のレベルが上がります。手こずると少し下がります。</p>'],
+  ['魔物', '<p>増えるのは、食べたあとだけ。虫と牙の魔物は、ほかの魔物を2回食べると、苔や茸は土の養分を3回食べると子を産みます。こみ合った場所や満腹のエサ場の近くでは増えにくくなります。</p><p>「置く」の「種類別」で、種類ごとにまとめて手持ちへ戻す、置く、繁殖を止める、ができます。お気に入りは食べられません。</p>'],
+  ['直す', '<p>こわされた施設は「直す」で片付けるか、作り直します。勇者に掘られた穴も、元の壁に埋め戻せます。「全部直す」なら、ひと押しです。</p><p>「撤去」は、置いた施設・罠・強化した壁を取りのぞき、養分を半分戻します。巣・エサ場などは置ける数に上限があります。</p><p>通路を埋めたり、水や溶岩をくんで流すこともできます。</p>'],
   ['融合と飾り', '<p>融合：レベル2以上の2匹を1匹に合わせます。組み合わせしだいで新種に。ダンジョンにいる魔物もそのまま選べます。</p><p>飾り：寝床から3マス以内の通路に置けます。家宝は、飾っている間だけ効きます。寝床を動かすと、外れた飾りは片付きます。</p>'],
   ['困ったら', '<p>魔物が4匹より少なくなると、「置く」でコケダマを無料で呼べます。土の養分と掘る力は自然に戻り、がれきの片付けも無料です。</p><p>負けても準備からやり直せます。負けるたびに養分が増え、勇者は少し弱くなります。</p>'],
 ];
@@ -1580,7 +1622,7 @@ H.raidEnd = r => {
 };
 function showResult() {
   const r = UI.res, n = rubbles().length, h = holes().length, c = repairCost('both');
-  openBox(`<h2>${r.legend ? '伝説を退けた！' : '襲撃を退けた！'}</h2><div class="sum"><span>倒した ${r.kill}人</span><span>捕獲 ${r.cap}人</span><span>逃げた ${r.esc}人</span><span style="color:var(--mana)">魔力+${r.gain}</span></div>${n + h ? `<div class="card row" style="align-items:center;margin-top:8px"><span style="flex:1">こわれた施設 ${n}　掘られた穴 ${h}</span>${btn('fixres', '', `全部直す(養分${c})`, '', S.nut < 1)}</div>` : ''}<h3 style="margin:8px 0 5px">ごほうびを1つ選ぶ</h3><div class="gift">${UI.gifts.map((g, i) => btn('gift', i, `${spriteImg(g.spr, UI.small ? 32 : 48)}<span>${g.n}</span><small>${g.d()}</small>`)).join('')}</div>`);
+  openBox(`<h2>${r.legend ? '伝説を退けた！' : '襲撃を退けた！'}</h2><div class="sum"><span>倒した ${r.kill}人</span><span>捕獲 ${r.cap}人</span><span>逃げた ${r.esc}人</span><span style="color:var(--mana)">魔力+${r.gain}</span></div><p class="note">撃退時間 ${r.sec}秒：${r.heat > 0 ? `早い！ 評判が広まり、つぎの勇者は <span style="color:var(--red)">Lv+${Math.round(r.heat * 10) / 10}</span>` : r.heat < 0 ? '長引いたので、評判が落ち着いた' : '評判は変わらず'}</p>${n + h ? `<div class="card row" style="align-items:center;margin-top:8px"><span style="flex:1">こわれた施設 ${n}　掘られた穴 ${h}</span>${btn('fixres', '', `全部直す(養分${c})`, '', S.nut < 1)}</div>` : ''}<h3 style="margin:8px 0 5px">ごほうびを1つ選ぶ</h3><div class="gift">${UI.gifts.map((g, i) => btn('gift', i, `${spriteImg(g.spr, UI.small ? 32 : 48)}<span>${g.n}</span><small>${g.d()}</small>`)).join('')}</div>`);
 }
 H.over = () => { H.sfx('down'); openBox(`<h2>魔王が地上へ連れ去られた…</h2><div class="event">${spriteImg('maou', 96, Prof.look)}<p>まぶしい…。ネムルは日なたで二度寝を始めた。<br>襲撃の準備から、何度でもやり直せます。</p></div><div class="foot">${btn('retry', '', '襲撃の準備からやり直す', 'main')}${btn('home', '', 'タイトルへ')}</div>`); };
 H.chapterClear = () => {
@@ -1614,15 +1656,18 @@ function showTitle() {
 }
 function enter() { UI.sel = null; UI.br = []; UI.page = {}; UI.battle = null; UI.lines = []; UI.lineT = 0; UI.html = {}; UI.tool = 'dig'; UI.paused = false; UI.hover = null; FX.length = 0; closeBox(); $('title').hidden = true; $('game').hidden = false; $('guideImg').innerHTML = spriteImg('pico', UI.small ? 32 : 40); $('guideTx').textContent = ''; cam.fresh = 1; layout(); }
 /* ---------- ボタン ---------- */
+const wayTiles = () => { const r = heroRoute().filter(p => isFloor(p.x, p.y) && p.y > 3), l = r.slice(Math.floor(r.length * .3)); return l.length ? l : [{ x: S.maou.x, y: S.maou.y }]; };
 const ACT = {
   tool: v => { if (v !== UI.tool) UI.prev = UI.tool; UI.tool = v; UI.sel = null; UI.hover = null; }, speed: () => { UI.speed = UI.speed % 3 + 1; UI.paused = false; }, pause: () => { UI.paused = !UI.paused; }, raid: () => startRaid(true), menu, close: closeBox, help, codex: v => codex(v), cxpage: v => codex(UI.cx[0], UI.cx[1] + +v), full: () => { if (document.fullscreenElement) document.exitFullscreen(); else goFull(); },
   page: v => { const [k, d] = v.split(':'); UI.page[k] = (UI.page[k] || 0) + +d; }, unsel: () => { UI.sel = null; }, ptab: v => { UI.placeTab = v; }, bsel: v => { UI.birth = v; }, sksel: v => { UI.skill = v; }, cap: v => { UI.cap = +v; }, trump: v => { UI.trump = v; }, diff: v => { UI.diff = v; showTitle(); },
-  factab: v => { UI.facTab = v; }, go: v => { const [t, f] = v.split(':'); ACT.tool(t); if (f) { UI.fac = f; UI.facTab = FAC[f].g; } },
+  factab: v => { UI.facTab = v; }, kind: v => { UI.kind = v; }, kall: v => { const r = recallKind(UI.kind, +v); err(typeof r === 'number' ? `${SPECIES[UI.kind].n}を${r}匹、手持ちに戻したよ` : r); }, kput: () => { const r = placeKind(UI.kind, wayTiles()); err(typeof r === 'number' ? `${SPECIES[UI.kind].n}を${r}匹、勇者の通り道に置いたよ` : r); },
+  kbreed: () => { if (S.nobreed[UI.kind]) delete S.nobreed[UI.kind]; else S.nobreed[UI.kind] = 1; }, kfav: () => { const a = ofKind(S.units.concat(S.stock), UI.kind), on = a.every(u => u.fav) ? 0 : 1; a.forEach(u => { u.fav = on; }); },
+  go: v => { const [t, f] = v.split(':'); ACT.tool(t); if (t === 'repair') UI.fix = f; else if (t === 'place') UI.placeTab = f; else if (f) { UI.fac = f; UI.facTab = FAC[f].g; } },
   move: () => { const u = UI.sel.unit, e = recall(u); if (e) return err(e); ACT.tool('place'); UI.placeTab = 'stock'; UI.stockSel = u.id; UI.page.stock = Math.floor(sortStock().indexOf(u) / (UI.small ? 10 : 15)); err('新しい場所を押してね'); }, tobreed: v => { ACT.tool('breed'); UI.br = UI.br.filter(i => i !== +v).concat(+v).slice(-2); },
-  placeall: () => { const r = heroRoute().filter(p => isFloor(p.x, p.y) && p.y > 3), l = r.slice(Math.floor(r.length * .3)); let n = 0, e = ''; for (const u of S.stock.slice()) { const p = pick(l.length ? l : [{ x: S.maou.x, y: S.maou.y }]); e = placeStock(u.id, p.x, p.y); if (!e) n++; } err(n ? `${n}匹を、勇者の通り道に置いたよ！` : e); },
+  placeall: () => { const l = wayTiles(); let n = 0, e = ''; for (const u of S.stock.slice()) { const p = pick(l); e = placeStock(u.id, p.x, p.y); if (!e) n++; } err(n ? `${n}匹を、勇者の通り道に置いたよ！` : e); },
   auto: () => { const l = S.stock.concat(S.phase === 'raid' ? [] : S.units).filter(u => u.kind === 'mon' && u.lv >= 2 && !u.fav && !u.name); let best = null, bs = -1; for (const r of RECIPES) { const f = k => l.filter(u => rootSp(u.sp) === k).sort((a, b) => b.lv - a.lv)[0], a = f(r[0]), b = f(r[1]); if (!a || !b) continue; const s = (Prof.recipe[r[2]] ? 0 : 1000) + stat({ kind: 'mon', side: 'm', sp: r[2], lv: 1 }).hp; if (s > bs) { bs = s; best = [a.id, b.id]; } } if (best) UI.br = best; else err('いまは、新種になる組み合わせがないみたい'); },
   stock: v => { UI.stockSel = +v; }, free: () => err(freeBirth()), birth: v => { const e = birth(v); if (e) err(e); else UI.stockSel = S.stock[S.stock.length - 1].id; }, fac: v => { UI.fac = v; }, learn: v => err(learn(v)), wash: v => err(wash(+v)), release: v => { const c = S.caps.splice(+v, 1)[0]; if (c) H.say(`${c.name}は、首をかしげながら帰っていった。`); },
-  fix: v => { UI.fix = v; }, all: v => { const n = repairAll(v); if (n < 0) return err('襲撃が終わってから直そう'); const left = v === 'rubble' ? 0 : rubbles().length + holes().length; err(n ? `${n}か所を直したよ！${left ? ` あと${left}か所は、養分がたまったら。` : ''}` : '養分が足りないみたい'); }, fixres: () => { repairAll('both'); showResult(); },
+  fix: v => { UI.fix = v; }, all: v => { const n = repairAll(v); if (n < 0) return err('襲撃が終わってから直そう'); const left = v === 'rubble' ? 0 : rubbles().length + holes().length; err(n ? `${n}か所を直したよ！${left ? ` あと${left}か所は、養分がたまったら。` : ''}` : '養分が足りないか、設置数の上限みたい'); }, fixres: () => { repairAll('both'); showResult(); },
   gift: v => { const g = UI.gifts[+v]; g.f(); H.sfx('evo'); closeBox(); H.save(); if (g.relic) { ACT.go('build:r_' + g.relic); err('家宝は、寝床の部屋(色のついた場所)に飾ると効くよ！'); } },
   brsel: v => { v = +v; UI.br = UI.br.includes(v) ? UI.br.filter(i => i !== v) : UI.br.concat(v).slice(-2); }, breed: () => { const [a, b] = UI.br.map(findMon), out = [a, b].some(u => S.units.includes(u)), r = breed(a, b); if (r.err) return err(r.err); UI.br = []; openBox(`<h2>${r.recipe >= 0 ? '新種の誕生！' : '子どもが生まれた'}</h2><div class="event">${spriteImg(r.u.sp, UI.small ? 96 : 128)}<p>${SPECIES[r.u.sp].n}<br>${unitSub(r.u)}<br>${SPECIES[r.u.sp].d}</p></div><div class="foot">${btn('close', '', '続けて融合')}${out ? closeB('よろしくね') : btn('putnew', r.u.id, 'すぐに置く', 'main')}</div>`); }, putnew: v => { closeBox(); ACT.tool('place'); UI.placeTab = 'stock'; UI.stockSel = +v; },
   feed: () => err(feed(UI.sel.unit)), fav: () => { const u = UI.sel.unit; u.fav = u.fav ? 0 : 1; }, rename: () => nameBox(UI.sel.unit), recall: () => { const e = recall(UI.sel.unit); if (e) err(e); else UI.sel = null; }, feedstock: () => err(feed(S.stock.find(u => u.id === UI.stockSel))), renamestock: () => nameBox(S.stock.find(u => u.id === UI.stockSel)),
@@ -1641,7 +1686,7 @@ const P = new Map(); let drag = null, pinch = null;
 const pos = e => { const r = cv.getBoundingClientRect(); return rot ? { px: e.clientY - r.top, py: r.right - e.clientX } : { px: e.clientX - r.left, py: e.clientY - r.top }; };
 const PAINT = () => UI.tool === 'dig' || (UI.tool === 'repair' && UI.fix !== 'fix') || (UI.tool === 'build' && UI.fac === 'wall');
 function paint(x, y) { // なぞっている間は、できないマスを黙って飛ばす
-  if (UI.tool === 'dig') { if (!digErr(x, y)) dig(x, y); } else if (UI.tool === 'build') { const t = tile(x, y); if (t && t.t === T.DIRT && !t.rf) reinforce(x, y); } else if (UI.fix === 'scoop') scoop(x, y); else if (UI.fix === 'w' || UI.fix === 'l') { if (isFloor(x, y) && !tile(x, y).fl) pour(x, y, UI.fix); } else if (UI.fix === 'fill') { if (isFloor(x, y) && !tile(x, y).fac) return fillTile(x, y); } else if (isRubble(tile(x, y))) clearFac(x, y); }
+  if (UI.tool === 'repair' && UI.fix === 'remove') { if (canRemove(tile(x, y))) removeAt(x, y); } else if (UI.tool === 'dig') { if (!digErr(x, y)) dig(x, y); } else if (UI.tool === 'build') { const t = tile(x, y); if (t && t.t === T.DIRT && !t.rf) reinforce(x, y); } else if (UI.fix === 'scoop') scoop(x, y); else if (UI.fix === 'w' || UI.fix === 'l') { if (isFloor(x, y) && !tile(x, y).fl) pour(x, y, UI.fix); } else if (UI.fix === 'fill') { if (isFloor(x, y) && !tile(x, y).fac) return fillTile(x, y); } else if (isRubble(tile(x, y))) clearFac(x, y); }
 function paintTo(a, c) { let { x, y } = a; paint(x, y); while (x !== c.x || y !== c.y) { if (Math.abs(c.x - x) > Math.abs(c.y - y)) x += Math.sign(c.x - x); else y += Math.sign(c.y - y); paint(x, y); } }
 const two = () => { const [a, b] = [...P.values()]; return { x: (a.px + b.px) / 2, y: (a.py + b.py) / 2, d: Math.hypot(a.px - b.px, a.py - b.py) || 1 }; };
 cv.addEventListener('pointerdown', e => {
@@ -1669,12 +1714,13 @@ function look(c) {
   if (!inB(c.x, c.y)) { UI.sel = null; return; } const near = S.units.map(u => [Math.hypot(u.x - c.fx, u.y - c.fy), u]).filter(a => a[0] < .85).sort((a, b) => a[0] - b[0]).map(a => a[1]), l = near.map(u => ({ unit: u, x: c.x, y: c.y })), t = tile(c.x, c.y), g = { x: c.x, y: c.y };
   if (isRubble(t)) l.unshift(g); else l.push(g); const i = UI.sel ? l.findIndex(o => o.unit ? o.unit === UI.sel.unit : !UI.sel.unit && UI.sel.x === o.x && UI.sel.y === o.y) : -1; UI.sel = l[(i + 1) % l.length];
 }
+const monAt = c => S.units.filter(u => u.kind === 'mon' && Math.hypot(u.x - c.fx, u.y - c.fy) < .9).sort((a, b) => Math.hypot(a.x - c.fx, a.y - c.fy) - Math.hypot(b.x - c.fx, b.y - c.fy))[0];
 function useTool(c) {
   const { x, y } = c, k = UI.tool; let e = ''; if (!inB(x, y)) return;
-  if (k === 'dig') { const n = S.units.length; e = dig(x, y); if (!e && S.units.length > n && !UI.born) { UI.born = 1; H.say('魔物が生まれたよ！ 土から生まれた子は、その場で暮らし始めるんだ。'); } } else if (k === 'place') { e = S.stock.length ? placeStock(UI.stockSel, x, y) : '手持ちに魔物がいないよ。土を掘るか「生む」で増やそう'; } else if (k === 'build') e = build(UI.fac, x, y); else if (k === 'throne') e = moveMaou(x, y);
-  else if (k === 'breed') { const u = S.units.filter(u => u.kind === 'mon' && Math.hypot(u.x - c.fx, u.y - c.fy) < .9).sort((a, b) => Math.hypot(a.x - c.fx, a.y - c.fy) - Math.hypot(b.x - c.fx, b.y - c.fy))[0]; if (!u) e = 'マップの魔物を押しても選べるよ'; else if (u.lv < 2) e = 'その子はまだ若いよ(レベル2から)'; else ACT.brsel(u.id); }
+  if (k === 'dig') { const n = S.units.length; e = dig(x, y); if (!e && S.units.length > n && !UI.born) { UI.born = 1; H.say('魔物が生まれたよ！ 土から生まれた子は、その場で暮らし始めるんだ。'); } } else if (k === 'place' && UI.placeTab === 'kind') { const u = monAt(c); if (u) { UI.kind = u.sp; UI.page.kind = 0; const ks = Object.keys(SPECIES).filter(q => S.units.concat(S.stock).some(v => v.kind === 'mon' && v.sp === q)); UI.page.kind = Math.floor(ks.indexOf(u.sp) / (UI.small ? 10 : 15)); } else e = '種類を見たい魔物を押してね'; } else if (k === 'place') { e = S.stock.length ? placeStock(UI.stockSel, x, y) : '手持ちに魔物がいないよ。土を掘るか「生む」で増やそう'; } else if (k === 'build') e = build(UI.fac, x, y); else if (k === 'throne') e = moveMaou(x, y);
+  else if (k === 'breed') { const u = monAt(c); if (!u) e = 'マップの魔物を押しても選べるよ'; else if (u.lv < 2) e = 'その子はまだ若いよ(レベル2から)'; else ACT.brsel(u.id); }
   else if (k === 'trump') e = UI.trump === 'flag' ? setFlag(x, y) : summon(UI.trump, x, y);
-  else if (k === 'repair') { if (UI.fix === 'fill') { e = fillTile(x, y); if (e === 'x') e = '埋めたい通路を押してね'; } else if (UI.fix === 'scoop') e = scoop(x, y); else if (UI.fix === 'w' || UI.fix === 'l') e = pour(x, y, UI.fix); else if (!isRubble(tile(x, y))) e = 'がれき(金色の枠)を押してね'; else e = UI.fix === 'fix' ? rebuild(x, y) : clearFac(x, y); } else { UI.tool = 'look'; look(c); }
+  else if (k === 'repair') { if (UI.fix === 'remove') e = removeAt(x, y); else if (UI.fix === 'fill') { e = fillTile(x, y); if (e === 'x') e = '埋めたい通路を押してね'; } else if (UI.fix === 'scoop') e = scoop(x, y); else if (UI.fix === 'w' || UI.fix === 'l') e = pour(x, y, UI.fix); else if (!isRubble(tile(x, y))) e = 'がれき(金色の枠)を押してね'; else e = UI.fix === 'fix' ? rebuild(x, y) : clearFac(x, y); } else { UI.tool = 'look'; look(c); }
   err(e);
 }
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || !UI.running()) return; if (e.code === 'Space') { e.preventDefault(); UI.paused = !UI.paused; drawTop(); } if (e.key === 'q' || e.key === 'Q') { ACT.tool(UI.prev); drawTop(); drawPanel(); } if (!/^\d$/.test(e.key)) return; const t = TOOLS[(+e.key + 9) % 10]; if (t) { ACT.tool(t[0]); drawTop(); drawPanel(); } });
